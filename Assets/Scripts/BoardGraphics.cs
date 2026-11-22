@@ -1,0 +1,84 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Themes;
+using UnityEngine;
+
+public class BoardGraphics : MonoBehaviour
+{
+    private Dictionary<Cell, IEnumerator> _runningCellHighlightAnimations = new ();
+    private Dictionary<Piece, List<Move>> _validMoves;
+    private Cell[,] _cells;
+    
+    #region Events
+
+    private void OnEnable()
+    {
+        Events.OnCellPointerDown += HandleOnCellPointerDown;
+        Events.OnValidMovesFound += HandleOnValidMovesFound;
+        Events.OnCellsInitialized += HandleOnCellsInitialized;
+    }
+
+    private void OnDisable()
+    {
+        Events.OnCellPointerDown -= HandleOnCellPointerDown;
+        Events.OnValidMovesFound -= HandleOnValidMovesFound;
+        Events.OnCellsInitialized -= HandleOnCellsInitialized;
+    }
+
+    private void HandleOnCellPointerDown(Piece piece)
+    {
+        //highlighting chosen move
+        if (!_validMoves.ContainsKey(piece)) return;
+        foreach (var cell in _runningCellHighlightAnimations)
+        {
+            StopCoroutine(cell.Value);
+            var transparentColor = cell.Key.highlightSpriteRenderer.color;
+            transparentColor.a = 0f;
+            cell.Key.highlightSpriteRenderer.color = transparentColor;
+        }
+        _runningCellHighlightAnimations.Clear();
+
+        foreach (var move in _validMoves[piece])
+        {
+            var lastCell = move.Path[^1];
+            var coroutine = CellHighlightAnimationRoutine(_cells[lastCell.row, lastCell.column]);
+            StartCoroutine(coroutine);
+            _runningCellHighlightAnimations.Add(_cells[lastCell.row, lastCell.column], coroutine);
+        }
+    }
+
+    private void HandleOnValidMovesFound(Dictionary<Piece, List<Move>> validMoves)
+    {
+        _validMoves = validMoves;
+        HighlightCellsWithPossibleMoves(validMoves.Keys.Select(p => p.position).ToList());
+    }
+
+    private void HandleOnCellsInitialized(Cell[,] cells) =>
+        _cells = cells;
+    
+    #endregion
+    
+    private void HighlightCellsWithPossibleMoves(List<GridPos> cells)
+    {
+        foreach (var cell in cells)
+        {
+            var coroutine = CellHighlightAnimationRoutine(_cells[cell.row, cell.column]);
+            StartCoroutine(coroutine);
+            _runningCellHighlightAnimations.Add(_cells[cell.row, cell.column], coroutine);
+        }
+    }
+
+    private IEnumerator CellHighlightAnimationRoutine(Cell cell)
+    {
+        Color transparentColor = cell.highlightSpriteRenderer.color;
+        transparentColor.a = .1f;
+        Color normalColor = cell.highlightSpriteRenderer.color;
+        normalColor.a = 1f;
+        while (true)
+        {
+            yield return ThemeTools.SetSpriteRendererColor(cell.highlightSpriteRenderer, transparentColor, normalColor, 1f);
+            yield return ThemeTools.SetSpriteRendererColor(cell.highlightSpriteRenderer, normalColor, transparentColor, 1f);
+        }
+    }
+}

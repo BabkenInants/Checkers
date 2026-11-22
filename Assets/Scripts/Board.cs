@@ -1,14 +1,9 @@
-using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection.Metadata.Ecma335;
 using UnityEngine;
-using Themes;
 
 public class Board : MonoBehaviour
 {
-    public static event Action<Piece> OnPieceSelected;
     [SerializeField] private GameObject whiteCellPrefab;
     [SerializeField] private GameObject blackCellPrefab;
     [SerializeField] private GameObject whitePiecePrefab;
@@ -22,13 +17,14 @@ public class Board : MonoBehaviour
     private const int BoardCols = 8;
     private const int BoardRows = 8;
     private const float CellSize = 1f;
-    private Dictionary<Cell, IEnumerator> _runningCellHighlightAnimations = new ();
-    private Dictionary<Piece, List<Move>> _options;
+    private Dictionary<Piece, List<Move>> _validMoves;
     
-    private void Start() => GenerateField();
+    private void Start() => GenerateBoard();
 
-    /// Generates the field cells, and links them respectively to _cells matrix
-    private void GenerateField()
+    #region Board And Pieces Generation
+    
+    /// Generates the board cells, and links them respectively to _cells matrix
+    private void GenerateBoard()
     {
         var isWhite = false;
         for (var row = 0; row < BoardRows; row++)
@@ -44,7 +40,8 @@ public class Board : MonoBehaviour
             }
             isWhite = !isWhite;
         }
-        InstantiateTestPosition();
+        Events.RaiseOnCellsInitialized(_cells);
+        InstantiateDefaultPieces();
     }
     
     /// Instantiating pieces in starting positions
@@ -52,109 +49,51 @@ public class Board : MonoBehaviour
     {
         //Instantiating black pieces
         for (var row = 0; row < 3; row++)
-        {
             for (var col = 0; col < BoardCols; col++)
-            {
-                if (_cells[row, col] != null)
-                {
-                    var piece = Instantiate(blackPiecePrefab, _cells[row, col].transform.position, Quaternion.identity).GetComponent<Piece>();
-                    piece.position = new GridPos(row, col);
-                    _cells[row, col].piece = piece;
-                    _blackPieces.Add(piece);
-                }
-            }
-        }
-
-        //Instantiating white pieces
-        for (var row = 5; row < BoardRows; row++)
-        {
-            for (var col = 0; col < BoardCols; col++)
-            {
-                if (_cells[row, col] != null)
-                {
-                    var piece = Instantiate(whitePiecePrefab, _cells[row, col].transform.position, Quaternion.identity).GetComponent<Piece>();
-                    piece.position = new GridPos(row, col);
-                    _cells[row, col].piece = piece;
-                    _whitePieces.Add(piece);
-                }
-            }
-        }
-    }
-
-    private void InstantiateTestPosition()
-    {
-        InstantiateBlackPiece(4, 3);
-        InstantiateBlackPiece(2, 5);
+                InstantiatePiece(row, col, Piece.Color.Black);
         
         //Instantiating white pieces
         for (var row = 5; row < BoardRows; row++)
-        {
             for (var col = 0; col < BoardCols; col++)
-            {
-                if (_cells[row, col] != null)
-                {
-                    var piece = Instantiate(whitePiecePrefab, _cells[row, col].transform.position, Quaternion.identity).GetComponent<Piece>();
-                    piece.position = new GridPos(row, col);
-                    _cells[row, col].piece = piece;
-                    _whitePieces.Add(piece);
-                }
-            }
-        }
+                InstantiatePiece(row, col, Piece.Color.White);
+        
         FindPiecesThatCanMove();
     }
-
-    private void InstantiateBlackPiece(int row, int col)
+    
+    private void InstantiatePiece(int row, int col, Piece.Color color)
     {
-        if (_cells[row, col] != null)
+        if (_cells[row, col] != null && _cells[row, col].piece == null)
         {
-            var piece = Instantiate(blackPiecePrefab, _cells[row, col].transform.position, Quaternion.identity).GetComponent<Piece>();
+            GameObject prefab = color == Piece.Color.Black ? blackPiecePrefab : whitePiecePrefab;
+            var piece = Instantiate(prefab, _cells[row, col].transform.position, Quaternion.identity).GetComponent<Piece>();
             piece.position = new GridPos(row, col);
             _cells[row, col].piece = piece;
-            _blackPieces.Add(piece);
-        }
-    }
-
-    private void OnEnable() =>
-        OnPieceSelected += HandleOnPieceSelected;
-
-    private void OnDisable() =>
-        OnPieceSelected -= HandleOnPieceSelected;
-
-    private void HandleOnPieceSelected(Piece piece)
-    {
-        if (!_options.ContainsKey(piece)) return;
-        foreach (var cell in _runningCellHighlightAnimations)
-        {
-            StopCoroutine(cell.Value);
-            var transparentColor = cell.Key.highlightSpriteRenderer.color;
-            transparentColor.a = 0f;
-            cell.Key.highlightSpriteRenderer.color = transparentColor;
-        }
-        _runningCellHighlightAnimations.Clear();
-
-        foreach (var move in _options[piece])
-        {
-            var lastCell = move.Path[^1];
-            var coroutine = CellHighlightAnimationRoutine(_cells[lastCell.row, lastCell.column]);
-            StartCoroutine(coroutine);
-            _runningCellHighlightAnimations.Add(_cells[lastCell.row, lastCell.column], coroutine);
+            (color == Piece.Color.Black? _blackPieces : _whitePieces).Add(piece);
         }
     }
     
-    public static void RaiseOnPieceSelected(Piece piece) => OnPieceSelected?.Invoke(piece);
+    //DebugPosition
+    private void InstantiateTestPosition()
+    {
+        InstantiatePiece(4, 3, Piece.Color.Black);
+        InstantiatePiece(2, 5, Piece.Color.Black);
+        
+        //Instantiating white pieces
+        for (var row = 5; row < BoardRows; row++)
+            for (var col = 0; col < BoardCols; col++)
+                InstantiatePiece(row, col, Piece.Color.White);
+        
+        FindPiecesThatCanMove();
+    }
 
-    //Go through every piece, if there is at least one that has a capture move:
-    //highlight only those that have capture moves, else: highlight every piece
-    //1. We need to pre-calculate all possible moves for the pieces
-    //2. Check if any of that pieces has a capture move
-    //3. Filter those pieces that can make a move
-    //4. Wait for Player's action
-    //5. Handle player's choice
+    #endregion
 
+    #region Finding Valid Moves
+    
     private void FindPiecesThatCanMove()
     {
-        _options?.Clear();
-        _options = new Dictionary<Piece, List<Move>>();
+        _validMoves?.Clear();
+        _validMoves = new Dictionary<Piece, List<Move>>();
         var foundCaptureMove = false;
         
         // Find capture or simple moves for the current player's pieces
@@ -163,43 +102,21 @@ public class Board : MonoBehaviour
             List<Move> captureMoves = FindCaptureMoves(piece, piece.position, piece.position, new List<Piece>(), new List<GridPos>(), new List<Move>());
             if (captureMoves.Count > 0) foundCaptureMove = true;
             List<Move> moves = foundCaptureMove? captureMoves : FindSimpleMoves(piece);
-            if(moves.Count > 0) _options.Add(piece, moves);
+            Debug.Log(moves); 
+            if(moves.Count > 0) _validMoves.Add(piece, moves);
         }
         
         //filtering for only capture moves if at least one was found
         if (foundCaptureMove)
-            _options = _options.Where(o => o.Value.Any(m => m.IsCaptureMove)).ToDictionary(o => o.Key, o => o.Value);
+            _validMoves = _validMoves.Where(o => o.Value.Any(m => m.IsCaptureMove)).ToDictionary(o => o.Key, o => o.Value);
 
         //Debug
-        foreach (var key in _options.Keys)
+        foreach (var key in _validMoves.Keys)
         {
-            foreach (Move move in _options[key])
+            foreach (Move move in _validMoves[key])
                 Debug.Log($"piece:{key.position}, move:{move.Path[^1]}, {move.IsCaptureMove}");
         }
-        HighlightCellsWithPossibleMoves(_options.Keys.Select(p => p.position).ToList());
-    }
-
-    private void HighlightCellsWithPossibleMoves(List<GridPos> cells)
-    {
-        foreach (var cell in cells)
-        {
-            var coroutine = CellHighlightAnimationRoutine(_cells[cell.row, cell.column]);
-            StartCoroutine(coroutine);
-            _runningCellHighlightAnimations.Add(_cells[cell.row, cell.column], coroutine);
-        }
-    }
-
-    private IEnumerator CellHighlightAnimationRoutine(Cell cell)
-    {
-        Color transparentColor = cell.highlightSpriteRenderer.color;
-        transparentColor.a = .1f;
-        Color normalColor = cell.highlightSpriteRenderer.color;
-        normalColor.a = 1f;
-        while (true)
-        {
-            yield return ThemeTools.SetSpriteRendererColor(cell.highlightSpriteRenderer, transparentColor, normalColor, 1f);
-            yield return ThemeTools.SetSpriteRendererColor(cell.highlightSpriteRenderer, normalColor, transparentColor, 1f);
-        }
+        Events.RaiseOnValidMovesFound(_validMoves);
     }
 
     //Returns simple non-capture moves for a piece
@@ -249,9 +166,11 @@ public class Board : MonoBehaviour
             result.Add(new Move(new List<GridPos>(path), new List<Piece>(captured)));
         return result;
     }
+
+    #endregion
 }
 
-class Move
+public class Move
 {
     public List<GridPos> Path;
     public List<Piece> CapturedPieces;

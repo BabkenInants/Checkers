@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 51921983}
   - component: {fileID: 51921984}
+  - component: {fileID: 51921985}
   m_Layer: 0
   m_Name: Board
   m_TagString: Untagged
@@ -170,6 +171,18 @@ MonoBehaviour:
   blackPiecePrefab: {fileID: 982525303596910275, guid: 2264ef4285ab64d8087723e3d9cde46c, type: 3}
   firstCell: {fileID: 232346484}
   cellWithMoveColor: {r: 0.6577053, g: 1, b: 0, a: 1}
+--- !u!114 &51921985
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 51921982}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41839c8734dd4fb192ab887a7c3651a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoardGraphics
 --- !u!4 &232346484 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3236044025837837213, guid: 6ff3edb48e77d4bb798648ef0de74ef2, type: 3}

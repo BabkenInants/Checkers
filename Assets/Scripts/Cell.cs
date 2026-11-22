@@ -16,6 +16,6 @@ public class Cell : MonoBehaviour, IPointerDownHandler
     public void OnPointerDown(PointerEventData eventData)
     {
         if (piece == null) return;
-        Board.RaiseOnPieceSelected(piece);
+        Events.RaiseOnCellPointerDown(piece);
     }
 }
