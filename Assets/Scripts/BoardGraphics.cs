@@ -9,43 +9,51 @@ public class BoardGraphics : MonoBehaviour
     private Dictionary<Cell, IEnumerator> _runningCellHighlightAnimations = new ();
     private Dictionary<Piece, List<Move>> _validMoves;
     private Cell[,] _cells;
-    
+
+    private void OnEnable() => Subscribe();
+
+    private void OnDisable() => Unsubscribe();
+
     #region Events
 
-    private void OnEnable()
+    private void Subscribe()
     {
-        Events.OnCellPointerDown += HandleOnCellPointerDown;
+        Events.OnCellSelected += HandleOnCellSelected;
+        Events.OnCellDeselected += HandleOnCellDeselected;
         Events.OnValidMovesFound += HandleOnValidMovesFound;
         Events.OnCellsInitialized += HandleOnCellsInitialized;
     }
 
-    private void OnDisable()
+    private void Unsubscribe()
     {
-        Events.OnCellPointerDown -= HandleOnCellPointerDown;
+        Events.OnCellSelected -= HandleOnCellSelected;
+        Events.OnCellDeselected -= HandleOnCellDeselected;
         Events.OnValidMovesFound -= HandleOnValidMovesFound;
         Events.OnCellsInitialized -= HandleOnCellsInitialized;
     }
 
-    private void HandleOnCellPointerDown(Piece piece)
+    private void HandleOnCellSelected(Cell cell)
     {
-        //highlighting chosen move
-        if (!_validMoves.ContainsKey(piece)) return;
-        foreach (var cell in _runningCellHighlightAnimations)
-        {
-            StopCoroutine(cell.Value);
-            var transparentColor = cell.Key.highlightSpriteRenderer.color;
-            transparentColor.a = 0f;
-            cell.Key.highlightSpriteRenderer.color = transparentColor;
-        }
-        _runningCellHighlightAnimations.Clear();
+        StopAllHighlightAnimations();
 
-        foreach (var move in _validMoves[piece])
-        {
-            var lastCell = move.Path[^1];
-            var coroutine = CellHighlightAnimationRoutine(_cells[lastCell.row, lastCell.column]);
-            StartCoroutine(coroutine);
-            _runningCellHighlightAnimations.Add(_cells[lastCell.row, lastCell.column], coroutine);
-        }
+        //highlighting valid moves for chosen piece
+        if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
+            foreach (var move in _validMoves[cell.piece])
+            {
+                var lastCell = move.Path[^1];
+                if (_runningCellHighlightAnimations.ContainsKey(_cells[lastCell.row, lastCell.column]))
+                    continue;
+                var coroutine = CellHighlightAnimationRoutine(_cells[lastCell.row, lastCell.column]);
+                StartCoroutine(coroutine);
+                _runningCellHighlightAnimations.Add(_cells[lastCell.row, lastCell.column], coroutine);
+            }
+    }
+
+    private void HandleOnCellDeselected()
+    {
+        //clicked empty black cell
+        StopAllHighlightAnimations();
+        HighlightCellsWithPossibleMoves(_validMoves.Keys.Select(p => p.position).ToList());
     }
 
     private void HandleOnValidMovesFound(Dictionary<Piece, List<Move>> validMoves)
@@ -58,6 +66,18 @@ public class BoardGraphics : MonoBehaviour
         _cells = cells;
     
     #endregion
+
+    private void StopAllHighlightAnimations()
+    {
+        foreach (var cell in _runningCellHighlightAnimations)
+        {
+            StopCoroutine(cell.Value);
+            var transparentColor = cell.Key.highlightSpriteRenderer.color;
+            transparentColor.a = 0f;
+            cell.Key.highlightSpriteRenderer.color = transparentColor;
+        }
+        _runningCellHighlightAnimations.Clear();
+    }
     
     private void HighlightCellsWithPossibleMoves(List<GridPos> cells)
     {

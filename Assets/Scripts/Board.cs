@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -18,6 +19,7 @@ public class Board : MonoBehaviour
     private const int BoardRows = 8;
     private const float CellSize = 1f;
     private Dictionary<Piece, List<Move>> _validMoves;
+    private Cell _selectedCell;
     
     private void Start() => GenerateBoard();
 
@@ -34,14 +36,20 @@ public class Board : MonoBehaviour
                 isWhite = !isWhite;
                 if (row == 0 && col == 0) continue;
                 var deltaPos = new Vector3(col * CellSize, -row * CellSize, 0);
-                GameObject cell = Instantiate(isWhite ? whiteCellPrefab : blackCellPrefab, firstCell.position + deltaPos,
+                GameObject cellGo = Instantiate(isWhite ? whiteCellPrefab : blackCellPrefab, firstCell.position + deltaPos,
                     Quaternion.identity, transform);
-                if (!isWhite) _cells[row, col] = cell.GetComponent<Cell>();
+                if (!isWhite)
+                {
+                    var cell = cellGo.GetComponent<Cell>();
+                    cell.position = new GridPos(row, col);
+                    _cells[row, col] = cell;
+                }
             }
             isWhite = !isWhite;
         }
         Events.RaiseOnCellsInitialized(_cells);
-        InstantiateDefaultPieces();
+        // InstantiateDefaultPieces();
+        InstantiateTestPosition();
     }
     
     /// Instantiating pieces in starting positions
@@ -76,7 +84,9 @@ public class Board : MonoBehaviour
     private void InstantiateTestPosition()
     {
         InstantiatePiece(4, 3, Piece.Color.Black);
+        InstantiatePiece(4, 5, Piece.Color.Black);
         InstantiatePiece(2, 5, Piece.Color.Black);
+        InstantiatePiece(2, 3, Piece.Color.Black);
         
         //Instantiating white pieces
         for (var row = 5; row < BoardRows; row++)
@@ -99,7 +109,8 @@ public class Board : MonoBehaviour
         // Find capture or simple moves for the current player's pieces
         foreach (Piece piece in _isWhitesTurn ? _whitePieces : _blackPieces)
         {
-            List<Move> captureMoves = FindCaptureMoves(piece, piece.position, piece.position, new List<Piece>(), new List<GridPos>(), new List<Move>());
+            List<Move> captureMoves = FindCaptureMoves(piece, piece.position, piece.position, 
+                new List<Piece>(), new List<GridPos>(), new List<Move>());
             if (captureMoves.Count > 0) foundCaptureMove = true;
             List<Move> moves = foundCaptureMove? captureMoves : FindSimpleMoves(piece);
             Debug.Log(moves); 
@@ -108,8 +119,9 @@ public class Board : MonoBehaviour
         
         //filtering for only capture moves if at least one was found
         if (foundCaptureMove)
-            _validMoves = _validMoves.Where(o => o.Value.Any(m => m.IsCaptureMove)).ToDictionary(o => o.Key, o => o.Value);
-
+            _validMoves = _validMoves.Where(o => o.Value.Any(m => m.IsCaptureMove))
+                .ToDictionary(o => o.Key, o => o.Value);
+        
         //Debug
         foreach (var key in _validMoves.Keys)
         {
@@ -165,6 +177,49 @@ public class Board : MonoBehaviour
         if (!found && path.Count > 0)
             result.Add(new Move(new List<GridPos>(path), new List<Piece>(captured)));
         return result;
+    }
+
+    #endregion
+
+    #region Events
+
+    private void OnEnable()
+    {
+        Events.OnMoveMade += HandleOnMoveMade;
+        Events.OnCellPointerDown += HandleOnCellPointerDown;
+    }
+
+    private void OnDisable()
+    {
+        Events.OnMoveMade -= HandleOnMoveMade;
+        Events.OnCellPointerDown -= HandleOnCellPointerDown;
+    }
+
+    private void HandleOnMoveMade()
+    {
+        _isWhitesTurn = !_isWhitesTurn;
+        FindPiecesThatCanMove();
+    }
+    
+    private void HandleOnCellPointerDown(Cell cell)
+    {
+        //Selecting a cell with piece
+        if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
+        {
+            _selectedCell = cell;
+            Events.RaiseOnCellSelected(cell);
+        }
+        //Making a move
+        else if (cell.piece == null && _selectedCell != null && _validMoves[_selectedCell.piece].Any(m => m.Path[0] == cell.position))
+        {
+            Debug.Log("move");
+        }
+        //Deselecting cell
+        else 
+        {
+            _selectedCell = null;
+            Events.RaiseOnCellDeselected();
+        }
     }
 
     #endregion

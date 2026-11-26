@@ -5,6 +5,7 @@ public class Cell : MonoBehaviour, IPointerDownHandler
 {
     public Piece piece;
     public bool IsEmpty => piece == null;
+    public GridPos position;
     public SpriteRenderer highlightSpriteRenderer;
 
     private void Awake()
@@ -13,9 +14,6 @@ public class Cell : MonoBehaviour, IPointerDownHandler
             highlightSpriteRenderer = GetComponent<SpriteRenderer>();
     }
 
-    public void OnPointerDown(PointerEventData eventData)
-    {
-        if (piece == null) return;
-        Events.RaiseOnCellPointerDown(piece);
-    }
+    public void OnPointerDown(PointerEventData eventData) =>
+        Events.RaiseOnCellPointerDown(this);
 }
