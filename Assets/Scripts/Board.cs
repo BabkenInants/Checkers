@@ -20,6 +20,7 @@ public class Board : MonoBehaviour
     private const float CellSize = 1f;
     private Dictionary<Piece, List<Move>> _validMoves;
     private Cell _selectedCell;
+    private List<Piece> _piecesCapturedDuringMove = new();
     
     private void Start() => GenerateBoard();
 
@@ -48,8 +49,8 @@ public class Board : MonoBehaviour
             isWhite = !isWhite;
         }
         Events.RaiseOnCellsInitialized(_cells);
-        // InstantiateDefaultPieces();
-        InstantiateTestPosition();
+        InstantiateDefaultPieces();
+        // InstantiateTestPosition();
     }
     
     /// Instantiating pieces in starting positions
@@ -109,8 +110,7 @@ public class Board : MonoBehaviour
         // Find capture or simple moves for the current player's pieces
         foreach (Piece piece in _isWhitesTurn ? _whitePieces : _blackPieces)
         {
-            List<Move> captureMoves = FindCaptureMoves(piece, piece.position, piece.position, 
-                new List<Piece>(), new List<GridPos>(), new List<Move>());
+            List<Move> captureMoves = FindCaptureMoves(piece);
             if (captureMoves.Count > 0) foundCaptureMove = true;
             List<Move> moves = foundCaptureMove? captureMoves : FindSimpleMoves(piece);
             Debug.Log(moves); 
@@ -126,7 +126,7 @@ public class Board : MonoBehaviour
         foreach (var key in _validMoves.Keys)
         {
             foreach (Move move in _validMoves[key])
-                Debug.Log($"piece:{key.position}, move:{move.Path[^1]}, {move.IsCaptureMove}");
+                Debug.Log($"piece:{key.position}, move:{move.LandPos}, {move.IsCaptureMove}");
         }
         Events.RaiseOnValidMovesFound(_validMoves);
     }
@@ -145,38 +145,30 @@ public class Board : MonoBehaviour
             if (piece.isQueen)
                 while (tempPos.IsValid() && _cells[tempPos.row, tempPos.column].IsEmpty)
                 {
-                    moves.Add(new Move(new List<GridPos> { tempPos }, null));
+                    moves.Add(new Move(tempPos, null));
                     tempPos += direction;
                 }
             else if (tempPos.IsValid() && _cells[tempPos.row, tempPos.column].IsEmpty)
-                moves.Add(new Move(new List<GridPos> { tempPos }, null));
+                moves.Add(new Move(tempPos, null));
         }
         return moves;
     }
 
-    private List<Move> FindCaptureMoves(Piece piece, GridPos pos, GridPos startPos, List<Piece> captured,
-        List<GridPos> path, List<Move> result)
+    private List<Move> FindCaptureMoves(Piece piece)
     {
-        var found = false;
         GridPos[] directions = { new(1, 1), new(1, -1), new(-1, 1), new(-1, -1) };
+        var moves = new List<Move>();
         foreach (GridPos direction in directions)
         {
-            GridPos enemyPos = pos + direction;
-            GridPos landPos = pos + direction * 2;
+            GridPos enemyPos = piece.position + direction;
+            GridPos landPos = piece.position + direction * 2;
             if (!landPos.IsValid()) continue;
             Piece enemy = _cells[enemyPos.row, enemyPos.column].piece;
-            if(enemy == null || enemy.color == piece.color || captured.Contains(enemy)) continue;
-            if (_cells[landPos.row, landPos.column].piece != null && landPos != startPos) continue;
-            found = true;
-            captured.Add(enemy);
-            path.Add(landPos);
-            FindCaptureMoves(piece, landPos, startPos, captured, path, result);
-            path.RemoveAt(path.Count - 1);
-            captured.Remove(enemy);
+            if(enemy == null || enemy.color == piece.color || enemy.isCaptured) continue;
+            if(!_cells[landPos.row, landPos.column].IsEmpty) continue;
+            moves.Add(new Move(landPos, enemy));
         }
-        if (!found && path.Count > 0)
-            result.Add(new Move(new List<GridPos>(path), new List<Piece>(captured)));
-        return result;
+        return moves;
     }
 
     #endregion
@@ -185,20 +177,12 @@ public class Board : MonoBehaviour
 
     private void OnEnable()
     {
-        Events.OnMoveMade += HandleOnMoveMade;
         Events.OnCellPointerDown += HandleOnCellPointerDown;
     }
 
     private void OnDisable()
     {
-        Events.OnMoveMade -= HandleOnMoveMade;
         Events.OnCellPointerDown -= HandleOnCellPointerDown;
-    }
-
-    private void HandleOnMoveMade()
-    {
-        _isWhitesTurn = !_isWhitesTurn;
-        FindPiecesThatCanMove();
     }
     
     private void HandleOnCellPointerDown(Cell cell)
@@ -210,12 +194,14 @@ public class Board : MonoBehaviour
             Events.RaiseOnCellSelected(cell);
         }
         //Making a move
-        else if (cell.piece == null && _selectedCell != null && _validMoves[_selectedCell.piece].Any(m => m.Path[0] == cell.position))
+        else if (cell.piece == null && _selectedCell != null)
         {
-            Debug.Log("move");
+            var move = _validMoves[_selectedCell.piece]?.FirstOrDefault(m => m.LandPos == cell.position);
+            if(move != null)
+                MakeMove(cell.position, move);
         }
         //Deselecting cell
-        else 
+        else if (_piecesCapturedDuringMove.Count > 0)
         {
             _selectedCell = null;
             Events.RaiseOnCellDeselected();
@@ -223,17 +209,55 @@ public class Board : MonoBehaviour
     }
 
     #endregion
+
+    private void MakeMove(GridPos landPos, Move move)
+    {
+        Debug.Log("move!");
+        var piece = _selectedCell.piece;
+        var newCell = _cells[landPos.row, landPos.column];
+        piece.MovePiece(_selectedCell, newCell);
+        if (move.CapturedPiece != null)
+        {
+            var color = move.CapturedPiece.GetComponent<SpriteRenderer>().color;
+            color.a = .5f;
+            move.CapturedPiece.GetComponent<SpriteRenderer>().color = color;
+            move.CapturedPiece.isCaptured = true;
+            _piecesCapturedDuringMove.Add(move.CapturedPiece);
+        }
+        var captureMoves = move.IsCaptureMove? FindCaptureMoves(piece) : null;
+        if (captureMoves?.Count > 0)
+        {
+            _selectedCell = newCell;
+            _validMoves.Clear();
+            _validMoves.Add(piece, captureMoves);
+            Events.RaiseOnValidMovesFound(_validMoves);
+            Events.RaiseOnCellSelected(newCell);
+        }
+        else
+        {
+            _selectedCell = null;
+            _isWhitesTurn = !_isWhitesTurn;
+            foreach (var p in _piecesCapturedDuringMove)
+            {
+                _cells[p.position.row, p.position.column].piece = null;
+                (p.color == Piece.Color.Black ? _blackPieces : _whitePieces).Remove(p);
+                Destroy(p.gameObject);
+            }
+            _piecesCapturedDuringMove.Clear();
+            FindPiecesThatCanMove();
+        }
+    } 
 }
 
 public class Move
 {
-    public List<GridPos> Path;
-    public List<Piece> CapturedPieces;
-    public bool IsCaptureMove => CapturedPieces?.Count > 0;
+    public GridPos LandPos;
+    public Piece CapturedPiece;
+    public bool IsCaptureMove => CapturedPiece != null;
 
-    public Move(List<GridPos> path, List<Piece> capturedPieces)
+    public Move(GridPos landPos, Piece capturedPiece)
     {
-        Path = path;
-        CapturedPieces = capturedPieces;
+        LandPos = landPos;
+        CapturedPiece = capturedPiece;
     }
 }

@@ -40,7 +40,7 @@ public class BoardGraphics : MonoBehaviour
         if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
             foreach (var move in _validMoves[cell.piece])
             {
-                var lastCell = move.Path[^1];
+                var lastCell = move.LandPos;
                 if (_runningCellHighlightAnimations.ContainsKey(_cells[lastCell.row, lastCell.column]))
                     continue;
                 var coroutine = CellHighlightAnimationRoutine(_cells[lastCell.row, lastCell.column]);
@@ -58,6 +58,7 @@ public class BoardGraphics : MonoBehaviour
 
     private void HandleOnValidMovesFound(Dictionary<Piece, List<Move>> validMoves)
     {
+        StopAllHighlightAnimations();
         _validMoves = validMoves;
         HighlightCellsWithPossibleMoves(validMoves.Keys.Select(p => p.position).ToList());
     }
