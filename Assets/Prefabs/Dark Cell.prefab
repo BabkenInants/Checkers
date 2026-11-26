@@ -10,8 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 4098719942736906130}
   - component: {fileID: 4900820082307321872}
-  - component: {fileID: 464454904260500493}
   - component: {fileID: 6596137131211561828}
+  - component: {fileID: 464454904260500493}
   m_Layer: 0
   m_Name: Dark Cell
   m_TagString: Untagged
@@ -95,20 +95,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
---- !u!114 &464454904260500493
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7280544681040631657}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 21c22dd0b22d348ca85815b0ce1f2ded, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: '::'
-  piece: {fileID: 0}
-  highlightSpriteRenderer: {fileID: 8951131493444851186}
 --- !u!61 &6596137131211561828
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -155,6 +141,23 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &464454904260500493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7280544681040631657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21c22dd0b22d348ca85815b0ce1f2ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  piece: {fileID: 0}
+  position:
+    row: 0
+    column: 0
+  highlightSpriteRenderer: {fileID: 8951131493444851186}
 --- !u!1 &7419670082361570245
 GameObject:
   m_ObjectHideFlags: 0

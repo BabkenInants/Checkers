@@ -82,8 +82,8 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 2
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -2413806693520163455, guid: a86470a33a6bf42c4b3595704624658b, type: 3}
-  m_Color: {r: 0, g: 0, b: 0, a: 1}
+  m_Sprite: {fileID: -1463351055, guid: 2df04ef4072a14e6b805eba156e4c799, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
@@ -106,7 +106,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: '::'
   color: 1
-  isQueen: 0
+  queenSprite: {fileID: -1858453318, guid: 2df04ef4072a14e6b805eba156e4c799, type: 3}
   position:
     row: 0
     column: 0
+  isQueen: 0
+  isCaptured: 0

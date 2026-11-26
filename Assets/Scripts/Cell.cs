@@ -3,10 +3,10 @@ using UnityEngine.EventSystems;
 
 public class Cell : MonoBehaviour, IPointerDownHandler
 {
-    public Piece piece;
+    [HideInInspector] public Piece piece;
     public bool IsEmpty => piece == null;
-    public GridPos position;
-    public SpriteRenderer highlightSpriteRenderer;
+    [HideInInspector] public GridPos position;
+    [HideInInspector] public SpriteRenderer highlightSpriteRenderer;
 
     private void Awake()
     {

@@ -9,7 +9,6 @@ public class Board : MonoBehaviour
     [SerializeField] private GameObject whitePiecePrefab;
     [SerializeField] private GameObject blackPiecePrefab;
     [SerializeField] private Transform firstCell;
-    [SerializeField] private Color cellWithMoveColor;
     private Cell[,] _cells = new Cell[8, 8];
     private List<Piece> _blackPieces = new ();
     private List<Piece> _whitePieces = new ();
@@ -109,9 +108,14 @@ public class Board : MonoBehaviour
         // Find capture or simple moves for the current player's pieces
         foreach (Piece piece in _isWhitesTurn ? _whitePieces : _blackPieces)
         {
-            List<Move> captureMoves = FindCaptureMoves(piece);
-            if (captureMoves.Count > 0) foundCaptureMove = true;
-            List<Move> moves = foundCaptureMove? captureMoves : FindSimpleMoves(piece);
+            List<Move> moves;
+            if(piece.isQueen) moves = FindMovesForQueen(piece);
+            else
+            {
+                List<Move> captureMoves = FindCaptureMoves(piece);
+                if (captureMoves.Count > 0) foundCaptureMove = true;
+                moves = foundCaptureMove ? captureMoves : FindSimpleMoves(piece);
+            }
             Debug.Log(moves); 
             if(moves.Count > 0) _validMoves.Add(piece, moves);
         }
@@ -141,13 +145,7 @@ public class Board : MonoBehaviour
         foreach (GridPos direction in directions)
         {
             var tempPos = piece.position + direction;
-            if (piece.isQueen)
-                while (tempPos.IsValid() && _cells[tempPos.row, tempPos.column].IsEmpty)
-                {
-                    moves.Add(new Move(tempPos, null));
-                    tempPos += direction;
-                }
-            else if (tempPos.IsValid() && _cells[tempPos.row, tempPos.column].IsEmpty)
+            if (tempPos.IsValid() && _cells[tempPos.row, tempPos.column].IsEmpty) 
                 moves.Add(new Move(tempPos, null));
         }
         return moves;
@@ -167,6 +165,42 @@ public class Board : MonoBehaviour
             if(!_cells[landPos.row, landPos.column].IsEmpty) continue;
             moves.Add(new Move(landPos, enemy));
         }
+        return moves;
+    }
+
+    private List<Move> FindMovesForQueen(Piece piece)
+    {
+        var moves = new List<Move>();
+        var hasCaptureMove = false;
+        GridPos[] directions = { new(1, 1), new(1, -1), new(-1, -1), new(-1, 1) };
+        
+        for (var delta = 1; delta <= 7; delta++)
+        {
+            foreach (GridPos direction in directions)
+            {
+                GridPos tempPos = piece.position + direction * delta;
+                if (!tempPos.IsValid()) continue;
+                if(_cells[tempPos.row, tempPos.column].IsEmpty && !hasCaptureMove)
+                    moves.Add(new Move(tempPos, null));
+                else
+                {
+                    var enemy = _cells[tempPos.row, tempPos.column].piece;
+                    if(enemy == null || enemy.color == piece.color || enemy.isCaptured) continue;
+                    var landPos = tempPos + direction;
+                    while (landPos.IsValid() && _cells[landPos.row, landPos.column].IsEmpty)
+                    {
+                        if (!hasCaptureMove)
+                        {
+                            hasCaptureMove = true;
+                            moves.Clear();
+                        }
+                        moves.Add(new Move(landPos, enemy));
+                        landPos += direction;
+                    }
+                }
+            }
+        }
+
         return moves;
     }
 
