@@ -131,7 +131,12 @@ public class Board : MonoBehaviour
             foreach (Move move in _validMoves[key])
                 Debug.Log($"piece:{key.position}, move:{move.LandPos}, {move.IsCaptureMove}");
         }
-        Events.RaiseOnValidMovesFound(_validMoves);
+        
+        //checking if there are valid moves, if not it's a tie
+        if(_validMoves.Count > 0)
+            Events.RaiseOnValidMovesFound(_validMoves);
+        else
+            Debug.Log("tie");
     }
 
     //Returns simple non-capture moves for a piece
@@ -282,6 +287,15 @@ public class Board : MonoBehaviour
             }
             _piecesCapturedDuringMove.Clear();
             FindPiecesThatCanMove();
+        }
+        //checking if any color won
+        if (_blackPieces.Count == 0)
+        {
+            Debug.Log("white won");
+        }
+        else if (_whitePieces.Count == 0)
+        {
+            Debug.Log("black won");
         }
     } 
 }
