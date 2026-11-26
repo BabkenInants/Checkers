@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -178,11 +177,13 @@ public class Board : MonoBehaviour
     private void OnEnable()
     {
         Events.OnCellPointerDown += HandleOnCellPointerDown;
+        Events.OnWhiteCellPointerDown += DeselectCell;
     }
 
     private void OnDisable()
     {
         Events.OnCellPointerDown -= HandleOnCellPointerDown;
+        Events.OnWhiteCellPointerDown -= DeselectCell;
     }
     
     private void HandleOnCellPointerDown(Cell cell)
@@ -201,11 +202,13 @@ public class Board : MonoBehaviour
                 MakeMove(cell.position, move);
         }
         //Deselecting cell
-        else if (_piecesCapturedDuringMove.Count > 0)
-        {
-            _selectedCell = null;
-            Events.RaiseOnCellDeselected();
-        }
+        else if (_piecesCapturedDuringMove.Count > 0) DeselectCell();
+    }
+
+    private void DeselectCell()
+    {
+        _selectedCell = null;
+        Events.RaiseOnCellDeselected();
     }
 
     #endregion

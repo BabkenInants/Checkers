@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 public static class Events
 {
@@ -9,6 +8,7 @@ public static class Events
     public static event Action<Cell[,]> OnCellsInitialized;
     public static event Action<Cell> OnCellSelected;
     public static event Action OnCellDeselected;
+    public static event Action OnWhiteCellPointerDown;
     
     public static void RaiseOnCellPointerDown(Cell cell) => OnCellPointerDown?.Invoke(cell);
     
@@ -17,4 +17,5 @@ public static class Events
     public static void RaiseOnCellsInitialized(Cell[,] cells) => OnCellsInitialized?.Invoke(cells);
     public static void RaiseOnCellSelected(Cell cell) => OnCellSelected?.Invoke(cell);
     public static void RaiseOnCellDeselected() => OnCellDeselected?.Invoke();
+    public static void RaiseOnWhiteCellPointerDown() => OnWhiteCellPointerDown?.Invoke();
 }
