@@ -22,7 +22,7 @@ public class Piece : MonoBehaviour
         if(position.row == (color == Color.White? 0 : 7) && !isQueen) Promote();
     }
 
-    private void Promote()
+    public void Promote()
     {
         isQueen = true;
         GetComponent<SpriteRenderer>().sprite = queenSprite;
