@@ -312,6 +312,7 @@ public class Board : MonoBehaviour
                 Destroy(p.gameObject);
             }
             _piecesCapturedDuringMove.Clear();
+            Events.RaiseOnTurnChanged(_isWhitesTurn);
             FindPiecesThatCanMove();
         }
     } 
