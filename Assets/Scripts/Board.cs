@@ -85,7 +85,7 @@ public class Board : MonoBehaviour
     {
         InstantiatePiece(4, 3, Piece.Color.Black);
         InstantiatePiece(4, 5, Piece.Color.Black);
-        InstantiatePiece(2, 5, Piece.Color.Black);
+        // InstantiatePiece(2, 5, Piece.Color.Black);
         InstantiatePiece(2, 3, Piece.Color.Black);
         
         //Instantiating white pieces
@@ -109,14 +109,9 @@ public class Board : MonoBehaviour
         // Find capture or simple moves for the current player's pieces
         foreach (Piece piece in _isWhitesTurn ? _whitePieces : _blackPieces)
         {
-            List<Move> moves;
-            if(piece.isQueen) moves = FindMovesForQueen(piece);
-            else
-            {
-                List<Move> captureMoves = FindCaptureMoves(piece);
-                if (captureMoves.Count > 0) foundCaptureMove = true;
-                moves = foundCaptureMove ? captureMoves : FindSimpleMoves(piece);
-            }
+            List<Move> captureMoves = FindCaptureMoves(piece);
+            if (captureMoves.Count > 0) foundCaptureMove = true;
+            List<Move> moves = foundCaptureMove ? captureMoves : FindSimpleMoves(piece);
             if(moves.Count > 0) _validMoves.Add(piece, moves);
         }
         
@@ -138,9 +133,15 @@ public class Board : MonoBehaviour
         else
             Debug.Log(_isWhitesTurn? "Blacks won" : "Whites won");
     }
+    
+    private List<Move> FindCaptureMoves(Piece piece) =>
+        piece.isQueen? FindCaptureMovesForQueen(piece) : FindCaptureMovesForMen(piece);
 
+    private List<Move> FindSimpleMoves(Piece piece) =>
+        piece.isQueen ? FindSimpleMovesForQueen(piece) : FindSimpleMovesForMen(piece);
+    
     //Returns simple non-capture moves for a piece
-    private List<Move> FindSimpleMoves(Piece piece)
+    private List<Move> FindSimpleMovesForMen(Piece piece)
     {
         //choosing possible directions based on piece color
         var rowDir = piece.color == Piece.Color.Black ? 1 : -1;
@@ -156,7 +157,7 @@ public class Board : MonoBehaviour
         return moves;
     }
 
-    private List<Move> FindCaptureMoves(Piece piece)
+    private List<Move> FindCaptureMovesForMen(Piece piece)
     {
         GridPos[] directions = { new(1, 1), new(1, -1), new(-1, 1), new(-1, -1) };
         var moves = new List<Move>();
@@ -172,11 +173,30 @@ public class Board : MonoBehaviour
         }
         return moves;
     }
-    
-    private List<Move> FindMovesForQueen(Piece piece)
+
+    private List<Move> FindSimpleMovesForQueen(Piece piece)
     {
         var moves = new List<Move>();
-        var hasCaptureMove = false;
+        GridPos[] directions = { new(1, 1), new(1, -1), new(-1, -1), new(-1, 1) };
+
+        foreach (GridPos direction in directions)
+        {
+            for (var delta = 1; delta <= 7; delta++)
+            {
+                GridPos tempPos = piece.position + direction * delta;
+                if (!tempPos.IsValid()) break;
+                if (_cells[tempPos.row, tempPos.column].IsEmpty) 
+                    moves.Add(new Move(tempPos, null));
+                else break;
+            }
+        }
+
+        return moves;
+    }
+
+    private List<Move> FindCaptureMovesForQueen(Piece piece)
+    {
+        var moves = new List<Move>();
         GridPos[] directions = { new(1, 1), new(1, -1), new(-1, -1), new(-1, 1) };
 
         foreach (GridPos direction in directions)
@@ -186,26 +206,29 @@ public class Board : MonoBehaviour
                 GridPos tempPos = piece.position + direction * delta;
                 if (!tempPos.IsValid()) break;
                 var cell = _cells[tempPos.row, tempPos.column];
-                if (cell.IsEmpty)
-                {
-                    if (!hasCaptureMove) moves.Add(new Move(tempPos, null));
+                if (cell.IsEmpty || cell.piece == piece)
                     continue;
-                }
 
                 var enemy = cell.piece;
-                if (enemy == null || enemy.color == piece.color || enemy.isCaptured) break;
+                if (enemy.color == piece.color || enemy.isCaptured) break;
                 var landPos = tempPos + direction;
-                while (landPos.IsValid() && _cells[landPos.row, landPos.column].IsEmpty)
+                var landings = new List<Move>();
+                var withContinuation = new List<Move>();
+                var landCell = _cells[landPos.row, landPos.column];
+                
+                while (landPos.IsValid() && (landCell.IsEmpty || landCell.piece == piece))
                 {
-                    if (!hasCaptureMove)
-                    {
-                        hasCaptureMove = true;
-                        moves.Clear();
-                    }
-
-                    moves.Add(new Move(landPos, enemy));
+                    var startPos = piece.position;
+                    piece.position = landPos;
+                    enemy.isCaptured = true;
+                    bool canContinue = FindCaptureMovesForQueen(piece).Count > 0;
+                    (canContinue? withContinuation : landings).Add(new Move(landPos, enemy));
                     landPos += direction;
+                    piece.position = startPos;
+                    enemy.isCaptured = false;
                 }
+                
+                moves.AddRange(withContinuation.Count > 0 ? withContinuation : landings);
                 break;
             }
         }
