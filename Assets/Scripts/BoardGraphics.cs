@@ -22,6 +22,7 @@ public class BoardGraphics : MonoBehaviour
         Events.OnCellDeselected += HandleOnCellDeselected;
         Events.OnValidMovesFound += HandleOnValidMovesFound;
         Events.OnCellsInitialized += HandleOnCellsInitialized;
+        Events.OnGameOver += HandleOnGameOver;
     }
 
     private void Unsubscribe()
@@ -30,6 +31,7 @@ public class BoardGraphics : MonoBehaviour
         Events.OnCellDeselected -= HandleOnCellDeselected;
         Events.OnValidMovesFound -= HandleOnValidMovesFound;
         Events.OnCellsInitialized -= HandleOnCellsInitialized;
+        Events.OnGameOver -= HandleOnGameOver;
     }
 
     private void HandleOnCellSelected(Cell cell)
@@ -65,6 +67,9 @@ public class BoardGraphics : MonoBehaviour
 
     private void HandleOnCellsInitialized(Cell[,] cells) =>
         _cells = cells;
+
+    private void HandleOnGameOver() =>
+        StopAllHighlightAnimations();
     
     #endregion
 

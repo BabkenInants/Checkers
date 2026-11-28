@@ -9,13 +9,13 @@ public static class Events
     public static event Action<Cell> OnCellSelected;
     public static event Action OnCellDeselected;
     public static event Action OnWhiteCellPointerDown;
+    public static event Action OnGameOver;
     
     public static void RaiseOnCellPointerDown(Cell cell) => OnCellPointerDown?.Invoke(cell);
-    
     public static void RaiseOnValidMovesFound(Dictionary<Piece, List<Move>> moves) =>  OnValidMovesFound?.Invoke(moves);
-    
     public static void RaiseOnCellsInitialized(Cell[,] cells) => OnCellsInitialized?.Invoke(cells);
     public static void RaiseOnCellSelected(Cell cell) => OnCellSelected?.Invoke(cell);
     public static void RaiseOnCellDeselected() => OnCellDeselected?.Invoke();
     public static void RaiseOnWhiteCellPointerDown() => OnWhiteCellPointerDown?.Invoke();
+    public static void RaiseOnGameOver() => OnGameOver?.Invoke();
 }

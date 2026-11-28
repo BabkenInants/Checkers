@@ -120,18 +120,16 @@ public class Board : MonoBehaviour
             _validMoves = _validMoves.Where(o => o.Value.Any(m => m.IsCaptureMove))
                 .ToDictionary(o => o.Key, o => o.Value);
         
-        //Debug
-        foreach (var key in _validMoves.Keys)
-        {
-            foreach (Move move in _validMoves[key])
-                Debug.Log($"piece:{key.position}, move:{move.LandPos}, {move.IsCaptureMove}");
-        }
-        
         //checking if the game is over
         if(_validMoves.Count > 0)
             Events.RaiseOnValidMovesFound(_validMoves);
-        else
-            Debug.Log(_isWhitesTurn? "Blacks won" : "Whites won");
+        else EndGame();
+    }
+
+    private void EndGame()
+    {
+        Events.RaiseOnGameOver();
+        Debug.Log(_isWhitesTurn ? "Blacks won" : "Whites won");
     }
     
     private List<Move> FindCaptureMoves(Piece piece) =>
@@ -214,18 +212,19 @@ public class Board : MonoBehaviour
                 var landPos = tempPos + direction;
                 var landings = new List<Move>();
                 var withContinuation = new List<Move>();
-                var landCell = _cells[landPos.row, landPos.column];
                 
-                while (landPos.IsValid() && (landCell.IsEmpty || landCell.piece == piece))
+                while (landPos.IsValid())
                 {
+                    var landCell = _cells[landPos.row, landPos.column];
+                    if (!landCell.IsEmpty && landCell.piece != piece) break;
                     var startPos = piece.position;
                     piece.position = landPos;
                     enemy.isCaptured = true;
                     bool canContinue = FindCaptureMovesForQueen(piece).Count > 0;
                     (canContinue? withContinuation : landings).Add(new Move(landPos, enemy));
-                    landPos += direction;
                     piece.position = startPos;
                     enemy.isCaptured = false;
+                    landPos += direction;
                 }
                 
                 moves.AddRange(withContinuation.Count > 0 ? withContinuation : landings);
@@ -268,11 +267,12 @@ public class Board : MonoBehaviour
                 MakeMove(cell.position, move);
         }
         //Deselecting cell
-        else if (_piecesCapturedDuringMove.Count == 0) DeselectCell();
+        else DeselectCell();
     }
 
     private void DeselectCell()
     {
+        if (_piecesCapturedDuringMove.Count > 0) return;
         _selectedCell = null;
         Events.RaiseOnCellDeselected();
     }
@@ -281,7 +281,6 @@ public class Board : MonoBehaviour
 
     private void MakeMove(GridPos landPos, Move move)
     {
-        Debug.Log("move!");
         var piece = _selectedCell.piece;
         var newCell = _cells[landPos.row, landPos.column];
         piece.MovePiece(_selectedCell, newCell);
