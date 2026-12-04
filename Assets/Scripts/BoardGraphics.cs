@@ -2,13 +2,16 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Themes;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class BoardGraphics : MonoBehaviour
 {
-    private Dictionary<Cell, IEnumerator> _runningCellHighlightAnimations = new ();
+    private Dictionary<BlackCell, IEnumerator> _runningCellHighlightAnimations = new ();
     private Dictionary<Piece, List<Move>> _validMoves;
-    private Cell[,] _cells;
+    private BlackCell[,] _cells;
+    private List<GridPos> _moveHighlightedCells = new();
+    private bool _keepPreviews;
 
     private void OnEnable() => Subscribe();
 
@@ -23,6 +26,7 @@ public class BoardGraphics : MonoBehaviour
         Events.OnValidMovesFound += HandleOnValidMovesFound;
         Events.OnCellsInitialized += HandleOnCellsInitialized;
         Events.OnGameOver += HandleOnGameOver;
+        Events.OnMoveMade += HandleOnMoveMade;
     }
 
     private void Unsubscribe()
@@ -32,15 +36,16 @@ public class BoardGraphics : MonoBehaviour
         Events.OnValidMovesFound -= HandleOnValidMovesFound;
         Events.OnCellsInitialized -= HandleOnCellsInitialized;
         Events.OnGameOver -= HandleOnGameOver;
+        Events.OnMoveMade -= HandleOnMoveMade;
     }
 
-    private void HandleOnCellSelected(Cell cell)
+    private void HandleOnCellSelected(BlackCell blackCell)
     {
         StopAllHighlightAnimations();
 
         //highlighting valid moves for chosen piece
-        if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
-            foreach (var move in _validMoves[cell.piece])
+        if (blackCell.piece != null && _validMoves.ContainsKey(blackCell.piece))
+            foreach (var move in _validMoves[blackCell.piece])
             {
                 var lastCell = move.LandPos;
                 if (_runningCellHighlightAnimations.ContainsKey(_cells[lastCell.row, lastCell.column]))
@@ -65,11 +70,26 @@ public class BoardGraphics : MonoBehaviour
         HighlightCellsWithPossibleMoves(validMoves.Keys.Select(p => p.position).ToList());
     }
 
-    private void HandleOnCellsInitialized(Cell[,] cells) =>
+    private void HandleOnCellsInitialized(BlackCell[,] cells) =>
         _cells = cells;
 
     private void HandleOnGameOver() =>
         StopAllHighlightAnimations();
+
+    private void HandleOnMoveMade(Move move, bool keepPreviewsForNextMove)
+    {
+        if (!_keepPreviews && _moveHighlightedCells.Count > 0)
+        {
+            foreach (var pos in _moveHighlightedCells)
+                _cells[pos.row, pos.column].moveHighlight.SetActive(false);
+            _moveHighlightedCells.Clear();
+        }
+        _keepPreviews = keepPreviewsForNextMove;
+        _cells[move.StartPos.row, move.StartPos.column].moveHighlight.SetActive(true);
+        _cells[move.LandPos.row, move.LandPos.column].moveHighlight.SetActive(true);
+        _moveHighlightedCells.Add(move.StartPos);
+        _moveHighlightedCells.Add(move.LandPos);
+    }
     
     #endregion
 
@@ -78,9 +98,9 @@ public class BoardGraphics : MonoBehaviour
         foreach (var cell in _runningCellHighlightAnimations)
         {
             StopCoroutine(cell.Value);
-            var transparentColor = cell.Key.highlightSpriteRenderer.color;
+            var transparentColor = cell.Key.cellHighlightSpriteRenderer.color;
             transparentColor.a = 0f;
-            cell.Key.highlightSpriteRenderer.color = transparentColor;
+            cell.Key.cellHighlightSpriteRenderer.color = transparentColor;
         }
         _runningCellHighlightAnimations.Clear();
     }
@@ -95,16 +115,16 @@ public class BoardGraphics : MonoBehaviour
         }
     }
 
-    private IEnumerator CellHighlightAnimationRoutine(Cell cell)
+    private IEnumerator CellHighlightAnimationRoutine(BlackCell blackCell)
     {
-        Color transparentColor = cell.highlightSpriteRenderer.color;
+        Color transparentColor = blackCell.cellHighlightSpriteRenderer.color;
         transparentColor.a = .1f;
-        Color normalColor = cell.highlightSpriteRenderer.color;
+        Color normalColor = blackCell.cellHighlightSpriteRenderer.color;
         normalColor.a = 1f;
         while (true)
         {
-            yield return ThemeTools.SetSpriteRendererColor(cell.highlightSpriteRenderer, transparentColor, normalColor, 1f);
-            yield return ThemeTools.SetSpriteRendererColor(cell.highlightSpriteRenderer, normalColor, transparentColor, 1f);
+            yield return ThemeTools.SetSpriteRendererColor(blackCell.cellHighlightSpriteRenderer, transparentColor, normalColor, 1f);
+            yield return ThemeTools.SetSpriteRendererColor(blackCell.cellHighlightSpriteRenderer, normalColor, transparentColor, 1f);
         }
     }
 }

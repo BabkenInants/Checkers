@@ -31,18 +31,29 @@ public class Piece : MonoBehaviour
         StartCoroutine(_rotationCoroutine);
     }
 
-    public void MovePiece(Cell previousCell, Cell newCell)
+    public void MovePiece(BlackCell previousBlackCell, BlackCell newBlackCell)
     {
-        previousCell.piece = null;
-        newCell.piece = this;
-        position = newCell.position;
-        transform.position = newCell.transform.position;
+        previousBlackCell.piece = null;
+        newBlackCell.piece = this;
+        position = newBlackCell.position;
+        transform.position = newBlackCell.transform.position;
         if(position.row == (color == Color.White? 0 : 7) && !isQueen) Promote();
     }
 
     public void Promote()
     {
         isQueen = true;
+        if(color == Color.Black) transform.rotation = Quaternion.Euler(0, 0, 180);
         GetComponent<SpriteRenderer>().sprite = queenSprite;
     }
+
+    public void BecomeCaptured()
+    {
+        var spr = GetComponent<SpriteRenderer>();
+        var temp = GetComponent<SpriteRenderer>().color;
+        temp.a = .5f;
+        spr.color = temp;
+        isCaptured = true;
+    }
+
 }

@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class Camera : MonoBehaviour
+public class CameraAnimations : MonoBehaviour
 {
     [SerializeField] private float animationDuration = .5f;
     private IEnumerator _rotationCoroutine;
