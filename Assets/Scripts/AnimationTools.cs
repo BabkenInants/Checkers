@@ -18,4 +18,18 @@ public static class AnimationTools
         transform.rotation = targetRot;
         callback?.Invoke();
     }
+
+    public static IEnumerator MoveToPositionRoutine(Transform transform, float duration, Vector3 targetPosition, Action callback = null)
+    {
+        var elapsedTime = 0f;
+        Vector3 startPosition = transform.position;
+        while (elapsedTime < duration)
+        {
+            transform.position = Vector3.Lerp(startPosition, targetPosition, elapsedTime / duration);
+            elapsedTime += Time.deltaTime;
+            yield return null;
+        }
+        transform.position = targetPosition;
+        callback?.Invoke();
+    }
 }

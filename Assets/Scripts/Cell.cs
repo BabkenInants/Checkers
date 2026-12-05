@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class BlackCell : MonoBehaviour, IPointerDownHandler
+public class Cell : MonoBehaviour, IPointerDownHandler
 {
     [HideInInspector] public Piece piece;
     public bool IsEmpty => piece == null;

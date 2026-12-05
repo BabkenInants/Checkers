@@ -9,12 +9,16 @@ public class Piece : MonoBehaviour
     [HideInInspector] public bool isQueen;
     [HideInInspector] public bool isCaptured;
     private IEnumerator _rotationCoroutine;
-    private float animationDuration = .2f;
+    private float _animationDuration = .2f;
+    private SpriteRenderer _spriteRenderer;
     
     public enum Color
     {
         White, Black
     }
+
+    private void Awake() =>
+        _spriteRenderer = GetComponent<SpriteRenderer>();
 
     private void OnEnable() =>
         Events.OnTurnChanged += Rotate;
@@ -26,17 +30,19 @@ public class Piece : MonoBehaviour
     {
         if (!isQueen) return;
         if (_rotationCoroutine != null) StopCoroutine(_rotationCoroutine);
-        _rotationCoroutine = AnimationTools.RotateToAngleRoutine(transform, animationDuration, 
+        _rotationCoroutine = AnimationTools.RotateToAngleRoutine(transform, _animationDuration, 
             isWhitesTurn ? 0 : 180, () => { _rotationCoroutine = null;});
         StartCoroutine(_rotationCoroutine);
     }
 
-    public void MovePiece(BlackCell previousBlackCell, BlackCell newBlackCell)
+    public void MovePiece(Cell previousCell, Cell newCell)
     {
-        previousBlackCell.piece = null;
-        newBlackCell.piece = this;
-        position = newBlackCell.position;
-        transform.position = newBlackCell.transform.position;
+        previousCell.piece = null;
+        newCell.piece = this;
+        position = newCell.position;
+        _spriteRenderer.sortingOrder++;
+        StartCoroutine(AnimationTools.MoveToPositionRoutine(transform, .3f, newCell.transform.position,
+            () => { _spriteRenderer.sortingOrder--;}));
         if(position.row == (color == Color.White? 0 : 7) && !isQueen) Promote();
     }
 
@@ -44,16 +50,23 @@ public class Piece : MonoBehaviour
     {
         isQueen = true;
         if(color == Color.Black) transform.rotation = Quaternion.Euler(0, 0, 180);
-        GetComponent<SpriteRenderer>().sprite = queenSprite;
+        _spriteRenderer.sprite = queenSprite;
     }
 
     public void BecomeCaptured()
     {
-        var spr = GetComponent<SpriteRenderer>();
-        var temp = GetComponent<SpriteRenderer>().color;
+        var spr = _spriteRenderer;
+        var temp = _spriteRenderer.color;
         temp.a = .5f;
         spr.color = temp;
         isCaptured = true;
     }
 
+    public void Delete()
+    {
+        var tempColor = _spriteRenderer.color;
+        tempColor.a = 0f;
+        StartCoroutine(Themes.ThemeTools.SetSpriteRendererColor(_spriteRenderer, _spriteRenderer.color, tempColor, .4f,
+            () => { Destroy(gameObject); }));
+    }
 }

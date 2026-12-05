@@ -7,9 +7,9 @@ using UnityEngine;
 
 public class BoardGraphics : MonoBehaviour
 {
-    private Dictionary<BlackCell, IEnumerator> _runningCellHighlightAnimations = new ();
+    private Dictionary<Cell, IEnumerator> _runningCellHighlightAnimations = new ();
     private Dictionary<Piece, List<Move>> _validMoves;
-    private BlackCell[,] _cells;
+    private Cell[,] _cells;
     private List<GridPos> _moveHighlightedCells = new();
     private bool _keepPreviews;
 
@@ -39,13 +39,13 @@ public class BoardGraphics : MonoBehaviour
         Events.OnMoveMade -= HandleOnMoveMade;
     }
 
-    private void HandleOnCellSelected(BlackCell blackCell)
+    private void HandleOnCellSelected(Cell cell)
     {
         StopAllHighlightAnimations();
 
         //highlighting valid moves for chosen piece
-        if (blackCell.piece != null && _validMoves.ContainsKey(blackCell.piece))
-            foreach (var move in _validMoves[blackCell.piece])
+        if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
+            foreach (var move in _validMoves[cell.piece])
             {
                 var lastCell = move.LandPos;
                 if (_runningCellHighlightAnimations.ContainsKey(_cells[lastCell.row, lastCell.column]))
@@ -70,7 +70,7 @@ public class BoardGraphics : MonoBehaviour
         HighlightCellsWithPossibleMoves(validMoves.Keys.Select(p => p.position).ToList());
     }
 
-    private void HandleOnCellsInitialized(BlackCell[,] cells) =>
+    private void HandleOnCellsInitialized(Cell[,] cells) =>
         _cells = cells;
 
     private void HandleOnGameOver() =>
@@ -115,16 +115,16 @@ public class BoardGraphics : MonoBehaviour
         }
     }
 
-    private IEnumerator CellHighlightAnimationRoutine(BlackCell blackCell)
+    private IEnumerator CellHighlightAnimationRoutine(Cell cell)
     {
-        Color transparentColor = blackCell.cellHighlightSpriteRenderer.color;
+        Color transparentColor = cell.cellHighlightSpriteRenderer.color;
         transparentColor.a = .1f;
-        Color normalColor = blackCell.cellHighlightSpriteRenderer.color;
+        Color normalColor = cell.cellHighlightSpriteRenderer.color;
         normalColor.a = 1f;
         while (true)
         {
-            yield return ThemeTools.SetSpriteRendererColor(blackCell.cellHighlightSpriteRenderer, transparentColor, normalColor, 1f);
-            yield return ThemeTools.SetSpriteRendererColor(blackCell.cellHighlightSpriteRenderer, normalColor, transparentColor, 1f);
+            yield return ThemeTools.SetSpriteRendererColor(cell.cellHighlightSpriteRenderer, transparentColor, normalColor, 1f);
+            yield return ThemeTools.SetSpriteRendererColor(cell.cellHighlightSpriteRenderer, normalColor, transparentColor, 1f);
         }
     }
 }

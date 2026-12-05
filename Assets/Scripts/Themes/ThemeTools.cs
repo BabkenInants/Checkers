@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine.UI;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace Themes
 {
     public static class ThemeTools
     {
-        public static IEnumerator SetSpriteRendererColor(SpriteRenderer renderer, Color oldColor, Color newColor, float duration)
+        public static IEnumerator SetSpriteRendererColor(SpriteRenderer renderer, Color oldColor, Color newColor, float duration, Action callback = null)
         {
             float elapsedTime = 0;
             while (elapsedTime < duration)
@@ -17,6 +18,7 @@ namespace Themes
                 yield return null;
             }
             renderer.color = newColor;
+            callback?.Invoke();
         }
 
         public static IEnumerator SetImageColor(Image image, Color oldColor, Color newColor, float duration)
