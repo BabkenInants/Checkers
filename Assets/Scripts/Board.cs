@@ -20,7 +20,6 @@ public class Board : MonoBehaviour
     private Dictionary<Piece, List<Move>> _validMoves;
     private Cell _selectedCell;
     private List<Piece> _piecesCapturedDuringMove = new();
-
     private const int MaxQuietPlies = 30;
     private const int RepetitionLimit = 3;
     private int _quietPlies;
@@ -90,6 +89,8 @@ public class Board : MonoBehaviour
     //DebugPosition
     private void InstantiateTestPosition()
     {
+        InstantiatePiece(0, 3, Piece.Color.Black, true);
+        InstantiatePiece(7, 4, Piece.Color.White, true);
         FindPiecesThatCanMove();
     }
 
@@ -117,7 +118,11 @@ public class Board : MonoBehaviour
             _validMoves = _validMoves.Where(o => o.Value.Any(m => m.IsCaptureMove))
                 .ToDictionary(o => o.Key, o => o.Value);
         
-        //checking if the game is over
+        CheckGameOver();
+    }
+
+    private void CheckGameOver()
+    {
         if(_validMoves.Count > 0)
             Events.RaiseOnValidMovesFound(_validMoves);
         else EndGame();

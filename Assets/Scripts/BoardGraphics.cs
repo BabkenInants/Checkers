@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Themes;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class BoardGraphics : MonoBehaviour
@@ -12,6 +11,7 @@ public class BoardGraphics : MonoBehaviour
     private Cell[,] _cells;
     private List<GridPos> _moveHighlightedCells = new();
     private bool _keepPreviews;
+    private bool _gameIsOver;
 
     private void OnEnable() => Subscribe();
 
@@ -43,6 +43,8 @@ public class BoardGraphics : MonoBehaviour
     {
         StopAllHighlightAnimations();
 
+        if (_gameIsOver) return;
+        
         //highlighting valid moves for chosen piece
         if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
             foreach (var move in _validMoves[cell.piece])
@@ -73,8 +75,11 @@ public class BoardGraphics : MonoBehaviour
     private void HandleOnCellsInitialized(Cell[,] cells) =>
         _cells = cells;
 
-    private void HandleOnGameOver() =>
+    private void HandleOnGameOver()
+    {
+        _gameIsOver = true;
         StopAllHighlightAnimations();
+    }
 
     private void HandleOnMoveMade(Move move, bool keepPreviewsForNextMove)
     {
@@ -107,6 +112,7 @@ public class BoardGraphics : MonoBehaviour
     
     private void HighlightCellsWithPossibleMoves(List<GridPos> cells)
     {
+        if (_gameIsOver) return;
         foreach (var cell in cells)
         {
             var coroutine = CellHighlightAnimationRoutine(_cells[cell.row, cell.column]);
@@ -117,6 +123,7 @@ public class BoardGraphics : MonoBehaviour
 
     private IEnumerator CellHighlightAnimationRoutine(Cell cell)
     {
+        if (_gameIsOver) yield break;
         Color transparentColor = cell.cellHighlightSpriteRenderer.color;
         transparentColor.a = .1f;
         Color normalColor = cell.cellHighlightSpriteRenderer.color;
