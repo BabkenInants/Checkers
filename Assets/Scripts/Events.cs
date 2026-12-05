@@ -10,6 +10,7 @@ public static class Events
     public static event Action OnCellDeselected;
     public static event Action OnWhiteCellPointerDown;
     public static event Action OnGameOver;
+    public static event Action<string> OnDraw;
     public static event Action<bool> OnTurnChanged;
     public static event Action<Move, bool> OnMoveMade;
     
@@ -20,6 +21,7 @@ public static class Events
     public static void RaiseOnCellDeselected() => OnCellDeselected?.Invoke();
     public static void RaiseOnWhiteCellPointerDown() => OnWhiteCellPointerDown?.Invoke();
     public static void RaiseOnGameOver() => OnGameOver?.Invoke();
+    public static void RaiseOnDraw(string reason) => OnDraw?.Invoke(reason);
     public static void RaiseOnTurnChanged(bool isWhitesTurn) => OnTurnChanged?.Invoke(isWhitesTurn);
     public static void RaiseOnMoveMade(Move move, bool keepPreviews) => OnMoveMade?.Invoke(move, keepPreviews);
 }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEngine;
 
 public class Board : MonoBehaviour
@@ -19,6 +20,12 @@ public class Board : MonoBehaviour
     private Dictionary<Piece, List<Move>> _validMoves;
     private Cell _selectedCell;
     private List<Piece> _piecesCapturedDuringMove = new();
+
+    private const int MaxQuietPlies = 30;
+    private const int RepetitionLimit = 3;
+    private int _quietPlies;
+    private bool _gameOver;
+    private readonly Dictionary<string, int> _positionCounts = new();
     
     private void Start() => GenerateBoard();
 
@@ -118,6 +125,7 @@ public class Board : MonoBehaviour
 
     private void EndGame()
     {
+        _gameOver = true;
         Events.RaiseOnGameOver();
         Debug.Log(_isWhitesTurn ? "Blacks won" : "Whites won");
     }
@@ -243,6 +251,7 @@ public class Board : MonoBehaviour
     
     private void HandleOnCellPointerDown(Cell cell)
     {
+        if (_gameOver) return;
         //Selecting a cell with piece
         if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
         {
@@ -269,9 +278,12 @@ public class Board : MonoBehaviour
 
     #endregion
 
+    #region Making Move
+    
     private void MakeMove(GridPos landPos, Move move)
     {
         var piece = _selectedCell.piece;
+        var wasQueen = piece.isQueen;
         var newCell = _cells[landPos.row, landPos.column];
         piece.MovePiece(_selectedCell, newCell);
         
@@ -296,14 +308,16 @@ public class Board : MonoBehaviour
         else
         {
             _selectedCell = null;
+            var madeProgress = !wasQueen || _piecesCapturedDuringMove.Count > 0;
             _isWhitesTurn = !_isWhitesTurn;
             RemoveCapturedPieces();
             Events.RaiseOnTurnChanged(_isWhitesTurn);
             FindPiecesThatCanMove();
+            if (!_gameOver) UpdateDrawState(madeProgress);
         }
         Events.RaiseOnMoveMade(move, captureMoves?.Count > 0);
     } 
-
+    
     private void RemoveCapturedPieces()
     {
         foreach (var p in _piecesCapturedDuringMove)
@@ -314,6 +328,55 @@ public class Board : MonoBehaviour
         }
         _piecesCapturedDuringMove.Clear();
     }
+    
+    #endregion
+
+    #region Draw
+
+    private string GetPositionKey()
+    {
+        var sb = new StringBuilder(65);
+        for (var row = 0; row < BoardRows; row++)
+            for (var col = 0; col < BoardCols; col++)
+            {
+                var cell = _cells[row, col];
+                if (cell == null) continue;
+                var p = cell.piece;
+                sb.Append(p == null ? '.'
+                    : p.color == Piece.Color.White ? (p.isQueen ? 'W' : 'w')
+                    : (p.isQueen ? 'B' : 'b'));
+            }
+        sb.Append(_isWhitesTurn ? 'w' : 'b');
+        return sb.ToString();
+    }
+
+    private void UpdateDrawState(bool madeProgress)
+    {
+        // a capture or a man move is irreversible, so no earlier position can repeat
+        if (madeProgress)
+        {
+            _quietPlies = 0;
+            _positionCounts.Clear();
+        }
+        else _quietPlies++;
+
+        var key = GetPositionKey();
+        _positionCounts[key] = _positionCounts.GetValueOrDefault(key) + 1;
+
+        if (_positionCounts[key] >= RepetitionLimit) EndInDraw("Threefold repetition");
+        else if (_quietPlies >= MaxQuietPlies) EndInDraw("No progress");
+    }
+
+    public void EndInDraw(string reason)
+    {
+        if (_gameOver) return;
+        _gameOver = true;
+        Events.RaiseOnGameOver();
+        Events.RaiseOnDraw(reason);
+        Debug.Log("Draw");
+    }
+
+    #endregion
 }
 
 public class Move
