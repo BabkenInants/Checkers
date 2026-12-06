@@ -165,11 +165,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13d62a7f2265e4d9e89b402d555a0ddb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  whiteCellPrefab: {fileID: 370150219490544243, guid: 6ff3edb48e77d4bb798648ef0de74ef2, type: 3}
-  blackCellPrefab: {fileID: 7280544681040631657, guid: d580c9941ea3f47e498455810250ba59, type: 3}
-  whitePiecePrefab: {fileID: 5155459534882730828, guid: 631d7cd8705904ce6b99f0c41f2b8209, type: 3}
-  blackPiecePrefab: {fileID: 982525303596910275, guid: 2264ef4285ab64d8087723e3d9cde46c, type: 3}
-  firstCell: {fileID: 232346484}
 --- !u!114 &51921985
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -434,6 +429,55 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2110598198
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2110598199}
+  - component: {fileID: 2110598200}
+  m_Layer: 0
+  m_Name: Board And Pieces Generator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2110598199
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110598198}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2110598200
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2110598198}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72ce9f8847f8438990b46e379faf1122, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BoardAndPiecesGenerator
+  whiteCellPrefab: {fileID: 370150219490544243, guid: 6ff3edb48e77d4bb798648ef0de74ef2, type: 3}
+  blackCellPrefab: {fileID: 7280544681040631657, guid: d580c9941ea3f47e498455810250ba59, type: 3}
+  whitePiecePrefab: {fileID: 5155459534882730828, guid: 631d7cd8705904ce6b99f0c41f2b8209, type: 3}
+  blackPiecePrefab: {fileID: 982525303596910275, guid: 2264ef4285ab64d8087723e3d9cde46c, type: 3}
+  firstCell: {fileID: 232346484}
 --- !u!1001 &8764567179863694776
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -497,4 +541,5 @@ SceneRoots:
   m_Roots:
   - {fileID: 519420032}
   - {fileID: 1430712028}
+  - {fileID: 2110598199}
   - {fileID: 51921983}
