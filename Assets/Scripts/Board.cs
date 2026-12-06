@@ -25,7 +25,7 @@ public class Board : MonoBehaviour
     private void OnEnable()
     {
         Events.OnCellPointerDown += HandleOnCellPointerDown;
-        Events.OnWhiteCellPointerDown += DeselectCell;
+        Events.OnWhiteCellPointerDown += HandleOnWhiteCellPointerDown;
         Events.OnPiecesInitialized += HandleOnPiecesInitialized;
         Events.OnCellsInitialized += HandleOnCellsInitialized;
     }
@@ -34,7 +34,7 @@ public class Board : MonoBehaviour
     private void OnDisable()
     {
         Events.OnCellPointerDown -= HandleOnCellPointerDown;
-        Events.OnWhiteCellPointerDown -= DeselectCell;
+        Events.OnWhiteCellPointerDown -= HandleOnWhiteCellPointerDown;
         Events.OnPiecesInitialized -= HandleOnPiecesInitialized;
         Events.OnCellsInitialized -= HandleOnCellsInitialized;
     }
@@ -54,9 +54,10 @@ public class Board : MonoBehaviour
             var move = _validMoves[_selectedCell.piece]?.FirstOrDefault(m => m.LandPos == cell.position);
             if(move != null)
                 MakeMove(cell.position, move);
+            else DeselectCell();
         }
         //Deselecting cell
-        else DeselectCell();
+        else if (_selectedCell != null) DeselectCell();
     }
 
     private void DeselectCell()
@@ -64,6 +65,11 @@ public class Board : MonoBehaviour
         if (_piecesCapturedDuringMove.Count > 0) return;
         _selectedCell = null;
         Events.RaiseOnCellDeselected();
+    }
+
+    private void HandleOnWhiteCellPointerDown()
+    {
+        if (_selectedCell != null) DeselectCell();
     }
 
     private void HandleOnPiecesInitialized(List<Piece> blackPieces, List<Piece> whitePieces)
