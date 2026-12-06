@@ -3,12 +3,12 @@ using UnityEngine;
 
 public class BoardAndPiecesGenerator : MonoBehaviour
 {
+    [SerializeField] private AnimationsSettings animationsSettings;
     [SerializeField] private GameObject whiteCellPrefab;
     [SerializeField] private GameObject blackCellPrefab;
     [SerializeField] private GameObject whitePiecePrefab;
     [SerializeField] private GameObject blackPiecePrefab;
     [SerializeField] private Transform firstCell;
-    private const float CellSize = 1f;
     private Cell[,] _cells = new Cell[8, 8];
     private List<Piece> _blackPieces = new ();
     private List<Piece> _whitePieces = new ();
@@ -25,7 +25,7 @@ public class BoardAndPiecesGenerator : MonoBehaviour
             {
                 isWhite = !isWhite;
                 if (row == 0 && col == 0) continue;
-                var deltaPos = new Vector3(col * CellSize, -row * CellSize, 0);
+                var deltaPos = new Vector3(col, -row, 0);
                 GameObject cellGo = Instantiate(isWhite ? whiteCellPrefab : blackCellPrefab, firstCell.position + deltaPos,
                     Quaternion.identity, transform);
                 if (!isWhite)
@@ -51,6 +51,7 @@ public class BoardAndPiecesGenerator : MonoBehaviour
             piece.position = new GridPos(row, col);
             if(isQueen) piece.Promote();
             _cells[row, col].piece = piece;
+            piece.animationsSettings = animationsSettings;
             (color == Piece.Color.Black? _blackPieces : _whitePieces).Add(piece);
         }
     }

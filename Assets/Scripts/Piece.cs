@@ -3,14 +3,18 @@ using UnityEngine;
 
 public class Piece : MonoBehaviour
 {
+    public AnimationsSettings animationsSettings;
     public Color color;
     public Sprite queenSprite;
     [HideInInspector] public GridPos position;
     [HideInInspector] public bool isQueen;
     [HideInInspector] public bool isCaptured;
     private IEnumerator _rotationCoroutine;
-    private float _animationDuration = .2f;
     private SpriteRenderer _spriteRenderer;
+    public static int MovingCount;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics() => MovingCount = 0;
     
     public enum Color
     {
@@ -30,9 +34,16 @@ public class Piece : MonoBehaviour
     {
         if (!isQueen) return;
         if (_rotationCoroutine != null) StopCoroutine(_rotationCoroutine);
-        _rotationCoroutine = AnimationTools.RotateToAngleRoutine(transform, _animationDuration, 
-            isWhitesTurn ? 0 : 180, () => { _rotationCoroutine = null;});
+        _rotationCoroutine = RotateAfterMoves(isWhitesTurn);
         StartCoroutine(_rotationCoroutine);
+    }
+
+    private IEnumerator RotateAfterMoves(bool isWhitesTurn)
+    {
+        yield return new WaitUntil(() => MovingCount == 0);
+        yield return new WaitForSeconds(animationsSettings.coolDownAfterMove);
+        yield return AnimationTools.RotateToAngleRoutine(transform, animationsSettings.boardRotationAnimationDuration, 
+            isWhitesTurn ? 0 : 180, () => { _rotationCoroutine = null;});
     }
 
     public void MovePiece(Cell previousCell, Cell newCell)
@@ -41,8 +52,9 @@ public class Piece : MonoBehaviour
         newCell.piece = this;
         position = newCell.position;
         _spriteRenderer.sortingOrder++;
-        StartCoroutine(AnimationTools.MoveToPositionRoutine(transform, .3f, newCell.transform.position,
-            () => { _spriteRenderer.sortingOrder--;}));
+        MovingCount++;
+        StartCoroutine(AnimationTools.MoveToPositionRoutine(transform, animationsSettings.moveAnimationDuration, 
+            newCell.transform.position, () => { _spriteRenderer.sortingOrder--; MovingCount--; }));
         if(position.row == (color == Color.White? 0 : 7) && !isQueen) Promote();
     }
 
@@ -57,7 +69,7 @@ public class Piece : MonoBehaviour
     {
         var spr = _spriteRenderer;
         var temp = _spriteRenderer.color;
-        temp.a = .5f;
+        temp.a = animationsSettings.capturedPieceAlpha;
         spr.color = temp;
         isCaptured = true;
     }
@@ -66,7 +78,8 @@ public class Piece : MonoBehaviour
     {
         var tempColor = _spriteRenderer.color;
         tempColor.a = 0f;
-        StartCoroutine(Themes.ThemeTools.SetSpriteRendererColor(_spriteRenderer, _spriteRenderer.color, tempColor, .4f,
+        StartCoroutine(Themes.ThemeTools.SetSpriteRendererColor(_spriteRenderer, 
+            _spriteRenderer.color, tempColor, animationsSettings.pieceDeletionAnimationDuration, 
             () => { Destroy(gameObject); }));
     }
 }

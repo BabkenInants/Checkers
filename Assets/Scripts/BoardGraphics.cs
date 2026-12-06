@@ -6,6 +6,7 @@ using UnityEngine;
 
 public class BoardGraphics : MonoBehaviour
 {
+    [SerializeField] private AnimationsSettings animationsSettings;
     private Dictionary<Cell, IEnumerator> _runningCellHighlightAnimations = new ();
     private Dictionary<Piece, List<Move>> _validMoves;
     private Cell[,] _cells;
@@ -124,14 +125,17 @@ public class BoardGraphics : MonoBehaviour
     private IEnumerator CellHighlightAnimationRoutine(Cell cell)
     {
         if (_gameIsOver) yield break;
+        bool addCoolDown = Piece.MovingCount > 0;
+        yield return new WaitUntil(() => Piece.MovingCount == 0);
+        if (addCoolDown) yield return new WaitForSeconds(animationsSettings.coolDownAfterMove);
         Color transparentColor = cell.cellHighlightSpriteRenderer.color;
-        transparentColor.a = .1f;
+        transparentColor.a = animationsSettings.cellHighlightPulseMinAlpha;
         Color normalColor = cell.cellHighlightSpriteRenderer.color;
-        normalColor.a = 1f;
+        normalColor.a = animationsSettings.cellHighlightPulseMaxAlpha;
         while (true)
         {
-            yield return ThemeTools.SetSpriteRendererColor(cell.cellHighlightSpriteRenderer, transparentColor, normalColor, 1f);
-            yield return ThemeTools.SetSpriteRendererColor(cell.cellHighlightSpriteRenderer, normalColor, transparentColor, 1f);
+            yield return ThemeTools.SetSpriteRendererColor(cell.cellHighlightSpriteRenderer, transparentColor, normalColor, animationsSettings.cellHighlightPulseDuration);
+            yield return ThemeTools.SetSpriteRendererColor(cell.cellHighlightSpriteRenderer, normalColor, transparentColor, animationsSettings.cellHighlightPulseDuration);
         }
     }
 }

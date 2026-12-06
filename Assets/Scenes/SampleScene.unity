@@ -165,6 +165,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 13d62a7f2265e4d9e89b402d555a0ddb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  animationsSettings: {fileID: 11400000, guid: 7a27c2464ad2249f1bc96d0f790dfc94, type: 2}
 --- !u!114 &51921985
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -177,6 +178,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 41839c8734dd4fb192ab887a7c3651a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoardGraphics
+  animationsSettings: {fileID: 11400000, guid: 7a27c2464ad2249f1bc96d0f790dfc94, type: 2}
 --- !u!4 &232346484 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3236044025837837213, guid: 6ff3edb48e77d4bb798648ef0de74ef2, type: 3}
@@ -349,7 +351,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7010add906b43d686c59f15cb4260ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Camera
-  animationDuration: 0.2
+  animationsSettings: {fileID: 11400000, guid: 7a27c2464ad2249f1bc96d0f790dfc94, type: 2}
 --- !u!1 &1430712025
 GameObject:
   m_ObjectHideFlags: 0
@@ -473,6 +475,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72ce9f8847f8438990b46e379faf1122, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BoardAndPiecesGenerator
+  animationsSettings: {fileID: 11400000, guid: 7a27c2464ad2249f1bc96d0f790dfc94, type: 2}
   whiteCellPrefab: {fileID: 370150219490544243, guid: 6ff3edb48e77d4bb798648ef0de74ef2, type: 3}
   blackCellPrefab: {fileID: 7280544681040631657, guid: d580c9941ea3f47e498455810250ba59, type: 3}
   whitePiecePrefab: {fileID: 5155459534882730828, guid: 631d7cd8705904ce6b99f0c41f2b8209, type: 3}

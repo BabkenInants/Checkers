@@ -5,6 +5,7 @@ using UnityEngine;
 
 public class Board : MonoBehaviour
 {
+    [SerializeField] private AnimationsSettings animationsSettings;
     private Cell[,] _cells = new Cell[8, 8];
     private List<Piece> _blackPieces;
     private List<Piece> _whitePieces;
@@ -40,7 +41,7 @@ public class Board : MonoBehaviour
     
     private void HandleOnCellPointerDown(Cell cell)
     {
-        if (_gameOver) return;
+        if (_gameOver || Piece.MovingCount > 0) return;
         //Selecting a cell with piece
         if (cell.piece != null && _validMoves.ContainsKey(cell.piece))
         {
