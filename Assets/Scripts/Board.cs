@@ -5,7 +5,6 @@ using UnityEngine;
 
 public class Board : MonoBehaviour
 {
-    [SerializeField] private AnimationsSettings animationsSettings;
     private Cell[,] _cells = new Cell[8, 8];
     private List<Piece> _blackPieces;
     private List<Piece> _whitePieces;
@@ -53,7 +52,7 @@ public class Board : MonoBehaviour
         {
             var move = _validMoves[_selectedCell.piece]?.FirstOrDefault(m => m.LandPos == cell.position);
             if(move != null)
-                MakeMove(cell.position, move);
+                MakeMove(move);
             else DeselectCell();
         }
         //Deselecting cell
@@ -229,11 +228,13 @@ public class Board : MonoBehaviour
 
     #region Making Move
     
-    private void MakeMove(GridPos landPos, Move move)
+    private void MakeMove(Move move)
     {
         var piece = _selectedCell.piece;
         var wasQueen = piece.isQueen;
-        var newCell = _cells[landPos.row, landPos.column];
+        var newCell = _cells[move.LandPos.row, move.LandPos.column];
+        
+        //moving the piece
         piece.MovePiece(_selectedCell, newCell);
         
         //capturing piece if we have one to capture
