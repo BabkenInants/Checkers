@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "Animation Settings")]
+[CreateAssetMenu(menuName = "Settings/Animation Settings", fileName = "Animation Settings")]
 public class AnimationsSettings : ScriptableObject
 {
     public float boardRotationAnimationDuration = .2f;
