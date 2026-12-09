@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dcfbed97f0f4e3e8509849f31a25fa8, type: 3}
   m_Name: Animation Settings
   m_EditorClassIdentifier: Assembly-CSharp::Settings
-  boardRotationAnimationDuration: 0.3
-  coolDownAfterMove: 0.1
+  boardRotationAnimationDuration: 0.5
+  coolDownAfterMove: 0.05
   moveAnimationDuration: 0.2
   capturedPieceAlpha: 0.5
   pieceDeletionAnimationDuration: 0.3
