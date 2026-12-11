@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 public class Bot : MonoBehaviour
 {
@@ -266,15 +267,25 @@ public class Bot : MonoBehaviour
         FullMove best = null;
         int alpha = -settings.winScore - 1, beta = settings.winScore + 1;
 
+        var bestMoves = new List<FullMove>();
+        
         foreach (FullMove move in GenerateMoves(state))
         {
-            int score = -NegaMax(ApplyFullMoveOnBoard(state, move), depth - 1, -beta, -alpha, 1);
+            int score = -NegaMax(ApplyFullMoveOnBoard(state, move), depth - 1, -beta, -alpha + 1, 1);
             if (best == null || score > alpha)
             {
+                bestMoves.Clear();
+                bestMoves.Add(move);
                 alpha = score;
                 best = move;
             }
+            else if (score == alpha) bestMoves.Add(move);
         }
+
+        //if there are more than one moves with best score selecting a random one 
+        if (bestMoves.Count > 1)
+            best = bestMoves[Random.Range(0, bestMoves.Count)];
+        
         return best;
     }
 
