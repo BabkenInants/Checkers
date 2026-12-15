@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using Themes;
 using UnityEngine;
 
 public class BoardGraphics : MonoBehaviour
@@ -76,7 +75,7 @@ public class BoardGraphics : MonoBehaviour
     private void HandleOnCellsInitialized(Cell[,] cells) =>
         _cells = cells;
 
-    private void HandleOnGameOver()
+    private void HandleOnGameOver(string message)
     {
         _gameIsOver = true;
         StopAllHighlightAnimations();

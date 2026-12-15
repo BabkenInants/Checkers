@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -119,8 +118,8 @@ public class Board : MonoBehaviour
     private void EndGame()
     {
         _gameOver = true;
-        Events.RaiseOnGameOver();
-        Debug.Log(_isWhitesTurn ? "Blacks won" : "Whites won");
+        Events.RaiseOnGameOver(_isWhitesTurn ? "Black Won" : "White Won");
+        Debug.Log(_isWhitesTurn ? "Black Won" : "White Won");
     }
     
     private List<Move> FindCaptureMoves(Piece piece) =>
@@ -322,7 +321,7 @@ public class Board : MonoBehaviour
     {
         if (_gameOver) return;
         _gameOver = true;
-        Events.RaiseOnGameOver();
+        Events.RaiseOnGameOver("Draw");
         Events.RaiseOnDraw(reason);
         Debug.Log("Draw");
     }

@@ -13,4 +13,6 @@ public class AnimationsSettings : ScriptableObject
     public float cellHighlightPulseMinAlpha = .1f;
     public float cellHighlightPulseMaxAlpha = 1f;
     public float cellHighlightPulseDuration = 1f;
+    [Header("UI")] 
+    public float coolDownBeforeGameOverPopup = 1f;
 }

@@ -20,3 +20,4 @@ MonoBehaviour:
   cellHighlightPulseMinAlpha: 0.2
   cellHighlightPulseMaxAlpha: 1
   cellHighlightPulseDuration: 1
+  coolDownBeforeGameOverPopup: 0.5

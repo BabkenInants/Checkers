@@ -83,7 +83,7 @@ public class Piece : MonoBehaviour
     {
         var tempColor = _spriteRenderer.color;
         tempColor.a = 0f;
-        StartCoroutine(Themes.ThemeTools.SetSpriteRendererColor(_spriteRenderer, 
+        StartCoroutine(ThemeTools.SetSpriteRendererColor(_spriteRenderer, 
             _spriteRenderer.color, tempColor, animationsSettings.pieceDeletionAnimationDuration, 
             () => { Destroy(gameObject); }));
     }

@@ -20,10 +20,11 @@ public class LevelOptions : MonoBehaviour
     
     private void Awake()
     {
-        DontDestroyOnLoad(gameObject);
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
+        DontDestroyOnLoad(gameObject);
     }
     
-    private void OnDestroy() => Instance = null;
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetInstance() => Instance = null;
 }
