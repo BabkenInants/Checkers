@@ -11,6 +11,8 @@ public class Piece : MonoBehaviour
     [HideInInspector] public bool isCaptured;
     private IEnumerator _rotationCoroutine;
     private SpriteRenderer _spriteRenderer;
+    private bool _canRotatePiece;
+    private int _rotationAfterPromotion;
     public static int MovingCount;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -21,8 +23,13 @@ public class Piece : MonoBehaviour
         White, Black
     }
 
-    private void Awake() =>
+    private void Awake()
+    {
         _spriteRenderer = GetComponent<SpriteRenderer>();
+        _canRotatePiece = !LevelOptions.Instance.IsBotGame;
+        if (LevelOptions.Instance.IsBotGame && LevelOptions.Instance.BotIsWhite)
+            _rotationAfterPromotion = 180;
+    }
 
     private void OnEnable() =>
         Events.OnTurnChanged += Rotate;
@@ -32,7 +39,7 @@ public class Piece : MonoBehaviour
 
     private void Rotate(bool isWhitesTurn)
     {
-        if (!isQueen) return;
+        if (!isQueen || !_canRotatePiece) return;
         if (_rotationCoroutine != null) StopCoroutine(_rotationCoroutine);
         _rotationCoroutine = RotateAfterMoves(isWhitesTurn);
         StartCoroutine(_rotationCoroutine);
@@ -61,7 +68,8 @@ public class Piece : MonoBehaviour
     public void Promote()
     {
         isQueen = true;
-        if(color == Color.Black) transform.rotation = Quaternion.Euler(0, 0, 180);
+        if((color == Color.Black && !LevelOptions.Instance.IsBotGame)||
+           (LevelOptions.Instance.IsBotGame && LevelOptions.Instance.BotIsWhite)) transform.rotation = Quaternion.Euler(0, 0, 180);
         _spriteRenderer.sprite = queenSprite;
     }
 

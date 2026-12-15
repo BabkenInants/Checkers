@@ -10,6 +10,18 @@ public class Bot : MonoBehaviour
     private Cell[,] _cells;
     private BoardState _currentState;
 
+    private void Awake()
+    {
+        if(!LevelOptions.Instance.IsBotGame) Destroy(gameObject);
+        else
+        {
+            settings = LevelOptions.Instance.CurrentBotSetting;
+        }
+        Debug.Log($"bot settings: {settings.name} depth={settings.depth} man={settings.manValue} queen={settings.queenValue} row={settings.rowMultiplier}");
+    }
+
+    #region Board Related Functions
+    
     //positive - white, negative - black
     //1 - man, 2 - queen, 0 - empty
     private sbyte[,] CellsToMatrix()
@@ -55,39 +67,40 @@ public class Bot : MonoBehaviour
         return state.IsWhitesTurn ? whitesScore - blacksScore : blacksScore - whitesScore;
     }
 
-    private List<FullMove> GenerateMoves(BoardState state)
+    private BoardState ApplyFullMoveOnBoard(BoardState state, FullMove move)
     {
-        var result = new List<FullMove>();
-        var piecePositions = new List<GridPos>();
-        for (var row = 0; row < 8; row++)
-            for (var col = 0; col < 8; col++)
-            {
-                if (state.Cells[row, col] == 0) continue;
-                if ((state.IsWhitesTurn && state.Cells[row, col] > 0) || 
-                    (!state.IsWhitesTurn && state.Cells[row, col] < 0))
-                    piecePositions.Add(new GridPos(row, col));
-            }
+        var newState = new BoardState(state);
         
-        var foundCaptureMove = false;
-        var simpleMoves = new List<FullMove>();
-        foreach (GridPos pos in piecePositions)
+        //moving the piece to the last landPos
+        GridPos landPos = move.LandPositions[^1];
+        sbyte piece = newState.Cells[move.StartPos.row, move.StartPos.column];
+        newState.Cells[move.StartPos.row, move.StartPos.column] = 0;
+        newState.Cells[landPos.row, landPos.column] = piece;
+        
+        //removing captured pieces if it's a capture move
+        if (move.IsCaptureMove)
+            foreach (GridPos piecePos in move.CapturedPieces)
+                newState.Cells[piecePos.row, piecePos.column] = 0;
+        
+        //promoting if needed
+        foreach (GridPos landP in move.LandPositions)
         {
-            List<FullMove> captures = FindCaptureMoves(state, pos);
-            if(captures.Count > 0 || foundCaptureMove){
-                foundCaptureMove = true;
-                result.AddRange(captures);
-            }
-            else
+            int row = landP.row;
+            if ((row == 7 && piece == -1) || (row == 0 && piece == 1))
             {
-                sbyte cell = state.Cells[pos.row, pos.column];
-                bool isWhite = cell > 0;
-                bool isQueen = Math.Abs(cell) == 2;
-                simpleMoves.AddRange(FindSimpleMoves(state, pos, isWhite, isQueen));
+                newState.Cells[landPos.row, landPos.column] *= 2;
+                break;
             }
         }
 
-        return foundCaptureMove? result : simpleMoves;
+        newState.IsWhitesTurn = !state.IsWhitesTurn;
+
+        return newState;
     }
+
+    #endregion
+    
+    #region Move Generation
 
     #region Simple Moves
     
@@ -215,38 +228,45 @@ public class Bot : MonoBehaviour
     }
 
     #endregion
-
-    private BoardState ApplyFullMoveOnBoard(BoardState state, FullMove move)
+    
+    private List<FullMove> GenerateMoves(BoardState state)
     {
-        var newState = new BoardState(state);
-        
-        //moving the piece to the last landPos
-        GridPos landPos = move.LandPositions[^1];
-        sbyte piece = newState.Cells[move.StartPos.row, move.StartPos.column];
-        newState.Cells[move.StartPos.row, move.StartPos.column] = 0;
-        newState.Cells[landPos.row, landPos.column] = piece;
-        
-        //removing captured pieces if it's a capture move
-        if (move.IsCaptureMove)
-            foreach (GridPos piecePos in move.CapturedPieces)
-                newState.Cells[piecePos.row, piecePos.column] = 0;
-        
-        //promoting if needed
-        foreach (GridPos landP in move.LandPositions)
+        var result = new List<FullMove>();
+        var piecePositions = new List<GridPos>();
+        for (var row = 0; row < 8; row++)
+        for (var col = 0; col < 8; col++)
         {
-            int row = landP.row;
-            if ((row == 7 && piece == -1) || (row == 0 && piece == 1))
+            if (state.Cells[row, col] == 0) continue;
+            if ((state.IsWhitesTurn && state.Cells[row, col] > 0) || 
+                (!state.IsWhitesTurn && state.Cells[row, col] < 0))
+                piecePositions.Add(new GridPos(row, col));
+        }
+        
+        var foundCaptureMove = false;
+        var simpleMoves = new List<FullMove>();
+        foreach (GridPos pos in piecePositions)
+        {
+            List<FullMove> captures = FindCaptureMoves(state, pos);
+            if(captures.Count > 0 || foundCaptureMove){
+                foundCaptureMove = true;
+                result.AddRange(captures);
+            }
+            else
             {
-                newState.Cells[landPos.row, landPos.column] *= 2;
-                break;
+                sbyte cell = state.Cells[pos.row, pos.column];
+                bool isWhite = cell > 0;
+                bool isQueen = Math.Abs(cell) == 2;
+                simpleMoves.AddRange(FindSimpleMoves(state, pos, isWhite, isQueen));
             }
         }
 
-        newState.IsWhitesTurn = !state.IsWhitesTurn;
-
-        return newState;
+        return foundCaptureMove? result : simpleMoves;
     }
 
+    #endregion
+
+    #region NegaMax & Move Choosing
+    
     private int NegaMax(BoardState state, int depth, int alpha, int beta, int ply)
     {
         List<FullMove> moves = GenerateMoves(state);
@@ -267,27 +287,19 @@ public class Bot : MonoBehaviour
         FullMove best = null;
         int alpha = -settings.winScore - 1, beta = settings.winScore + 1;
 
-        var bestMoves = new List<FullMove>();
-        
         foreach (FullMove move in GenerateMoves(state))
         {
-            int score = -NegaMax(ApplyFullMoveOnBoard(state, move), depth - 1, -beta, -alpha + 1, 1);
+            int score = -NegaMax(ApplyFullMoveOnBoard(state, move), depth - 1, -beta, -alpha, 1);
             if (best == null || score > alpha)
             {
-                bestMoves.Clear();
-                bestMoves.Add(move);
                 alpha = score;
                 best = move;
             }
-            else if (score == alpha) bestMoves.Add(move);
         }
-
-        //if there are more than one moves with best score selecting a random one 
-        if (bestMoves.Count > 1)
-            best = bestMoves[Random.Range(0, bestMoves.Count)];
-        
         return best;
     }
+    
+    #endregion
 
     #region Events
     

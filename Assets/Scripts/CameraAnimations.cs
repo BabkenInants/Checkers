@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -11,7 +12,17 @@ public class CameraAnimations : MonoBehaviour
 
     private void OnDisable() =>
         Events.OnTurnChanged -= Rotate;
-    
+
+    private void Awake()
+    {
+        if (LevelOptions.Instance.IsBotGame)
+        {
+            if (LevelOptions.Instance.BotIsWhite)
+                transform.rotation = Quaternion.Euler(0, 0, 180);
+            enabled = false;
+        }
+    }
+
     private void Rotate(bool isWhitesTurn)
     {
         if(_rotationCoroutine != null) StopCoroutine(_rotationCoroutine);
