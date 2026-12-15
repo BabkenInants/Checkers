@@ -9,10 +9,11 @@ public class LevelOptions : MonoBehaviour
     public BotSettings CurrentBotSetting { get; private set; }
     [SerializeField] private BotSettings[] botSettings;
 
-    public void SetLevelOptions(bool isBotGame, int botDifficulty)
+    public void SetLevelOptions(bool isBotGame, int botDifficulty, bool botIsWhite)
     {
         IsBotGame = isBotGame;
         BotDifficulty = botDifficulty;
+        BotIsWhite = botIsWhite;
         if(botSettings[botDifficulty] == null) Debug.LogError($"{botDifficulty} bot difficulty settings are missing");
         else CurrentBotSetting = botSettings[botDifficulty];
     }

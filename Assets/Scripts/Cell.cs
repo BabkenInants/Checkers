@@ -9,6 +9,9 @@ public class Cell : MonoBehaviour, IPointerDownHandler
     public SpriteRenderer cellHighlightSpriteRenderer;
     public GameObject moveHighlight;
 
-    public void OnPointerDown(PointerEventData eventData) =>
-        Events.RaiseOnCellPointerDown(this);
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if(!Bot.IsMoving)
+            Events.RaiseOnCellPointerDown(this);
+    }
 }

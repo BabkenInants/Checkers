@@ -9,6 +9,7 @@ public class Bot : MonoBehaviour
     [SerializeField] private BotSettings settings;
     private Cell[,] _cells;
     private BoardState _currentState;
+    public static bool IsMoving;
 
     private void Awake()
     {
@@ -17,8 +18,9 @@ public class Bot : MonoBehaviour
         {
             settings = LevelOptions.Instance.CurrentBotSetting;
         }
-        Debug.Log($"bot settings: {settings.name} depth={settings.depth} man={settings.manValue} queen={settings.queenValue} row={settings.rowMultiplier}");
     }
+
+    private void OnDestroy() => IsMoving = false;
 
     #region Board Related Functions
     
@@ -321,8 +323,11 @@ public class Bot : MonoBehaviour
     
     private void HandleOnCellsInitialized(Cell[,] cells) => _cells = cells;
 
-    private void HandleOnPiecesInitialized(List<Piece> blackPieces, List<Piece> whitePieces) =>
+    private void HandleOnPiecesInitialized(List<Piece> blackPieces, List<Piece> whitePieces)
+    {
         _currentState = new BoardState(CellsToMatrix(), true);
+        if(LevelOptions.Instance.BotIsWhite) HandleOnTurnChanged(true);
+    }
 
     private void HandleOnMoveMade(Move move, bool keepPreviews)
     {
@@ -343,7 +348,7 @@ public class Bot : MonoBehaviour
     private void HandleOnTurnChanged(bool isWhitesTurn)
     {
         _currentState.IsWhitesTurn = isWhitesTurn;
-        if (!isWhitesTurn)
+        if (isWhitesTurn == LevelOptions.Instance.BotIsWhite)
         {
             StartCoroutine(PlayMove());
         }
@@ -351,6 +356,7 @@ public class Bot : MonoBehaviour
 
     private IEnumerator PlayMove()
     {
+        IsMoving = true;
         yield return null;
         yield return new WaitUntil(() => Piece.MovingCount == 0);
         var move = ChooseMove(_currentState, settings.depth);
@@ -362,6 +368,7 @@ public class Bot : MonoBehaviour
             yield return new WaitUntil(() => Piece.MovingCount == 0);
             Events.RaiseOnCellPointerDown(_cells[land.row, land.column]);
         }
+        IsMoving = false;
     }
 
     #endregion
