@@ -12,7 +12,6 @@ public class Piece : MonoBehaviour
     private IEnumerator _rotationCoroutine;
     private SpriteRenderer _spriteRenderer;
     private bool _canRotatePiece;
-    private int _rotationAfterPromotion;
     public static int MovingCount;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -27,8 +26,6 @@ public class Piece : MonoBehaviour
     {
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _canRotatePiece = !LevelOptions.Instance.IsBotGame;
-        if (LevelOptions.Instance.IsBotGame && LevelOptions.Instance.BotIsWhite)
-            _rotationAfterPromotion = 180;
     }
 
     private void OnEnable() =>
