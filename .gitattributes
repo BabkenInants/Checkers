@@ -15,12 +15,13 @@
 # [attr]unity-yaml        merge=unityyamlmerge text linguist-language=yaml linguist-generated
 
 # Unity source files
-*.cginc                 text
-*.compute               text linguist-language=hlsl
+*.cginc    linguist-detectable=false
+*.compute  linguist-detectable=false
 *.cs                    text diff=csharp
-*.hlsl                  text linguist-language=hlsl
-*.raytrace              text linguist-language=hlsl
-*.shader                text
+*.hlsl     linguist-detectable=false
+*.shader   linguist-detectable=false
+*.hlslinc  linguist-detectable=false
+*.raytrace              text linguist-detectable=false
 
 # Unity JSON files
 *.asmdef                unity-json
